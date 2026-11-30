@@ -47,17 +47,18 @@ describe("library tab overflow affordance", () => {
       source.indexOf('aria-labelledby="standouts-tabpanel-top"')
     );
 
-    expect(main).toContain("inline-flex w-auto max-w-full scroll-mt-4 flex-nowrap items-center gap-0.5");
-    expect(main).toContain("rounded-full border border-neutral-200 bg-neutral-100/70 p-0.5");
-    expect(main).toContain("rounded-full px-2 py-1.5 text-[11px]");
-    expect(main).toContain("rounded-l-full bg-gradient-to-r");
-    expect(main).toContain("rounded-r-full bg-gradient-to-l");
+    // Chips mirror the account page's section nav: standalone rounded pills
+    // with a neutral border and compact text instead of a segmented track.
+    expect(main).toContain("inline-flex w-auto max-w-full scroll-mt-4 flex-nowrap items-center gap-2");
+    expect(main).toContain("min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold");
+    expect(main).toContain("bg-gradient-to-r from-white to-white/0");
+    expect(main).toContain("bg-gradient-to-l from-white to-white/0");
     expect(main).toContain("size={13}");
 
-    expect(standouts).toContain("rounded-full border border-neutral-200 bg-neutral-50 p-0.5");
-    expect(standouts).toContain("rounded-full px-2 py-1.5 text-[11px]");
-    expect(standouts).toContain("rounded-l-full bg-gradient-to-r");
-    expect(standouts).toContain("rounded-r-full bg-gradient-to-l");
+    expect(standouts).toContain("inline-flex w-auto max-w-full flex-nowrap items-center gap-2");
+    expect(standouts).toContain("min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold");
+    expect(standouts).toContain("bg-gradient-to-r from-white to-white/0");
+    expect(standouts).toContain("bg-gradient-to-l from-white to-white/0");
     expect(standouts).toContain("size={13}");
   });
 });
