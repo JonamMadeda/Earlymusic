@@ -79,19 +79,14 @@ function formatBytes(bytes) {
   return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
 }
 
-function SectionCard({ id, title, description, icon: Icon, children }) {
+function SectionCard({ id, title, icon: Icon, children }) {
   return (
     <section
       id={id}
       className="scroll-mt-6 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-neutral-50/60 px-5 py-3.5 sm:px-6">
-        <div className="min-w-0">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500">{title}</h2>
-          {description && (
-            <p className="mt-0.5 text-xs font-medium text-neutral-400">{description}</p>
-          )}
-        </div>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500">{title}</h2>
         {Icon && <Icon size={16} className="shrink-0 text-neutral-400" aria-hidden="true" />}
       </div>
       {children}
@@ -283,9 +278,6 @@ export default function AccountPage() {
         <div className="flex w-full flex-col items-center rounded-2xl border border-neutral-200 bg-white px-6 py-12 text-center shadow-sm sm:px-8">
           <Disc className="mb-4 text-neutral-300" size={32} aria-hidden="true" />
           <h1 className="text-base font-bold text-neutral-900">Sign in to view your account</h1>
-          <p className="mt-1 text-sm text-neutral-500">
-            Your profile, security settings, and saved data live here.
-          </p>
           <Link href="/auth" className="btn-primary mt-6">
             <LogIn size={15} aria-hidden="true" />
             Sign in
@@ -312,13 +304,7 @@ export default function AccountPage() {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
       <header className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-          Your Luumbo account
-        </p>
-        <h1 className="page-title mt-1">Account</h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          Manage your profile, security, and personal data in one place.
-        </p>
+        <h1 className="page-title">Account</h1>
         {/* Dense chip sizing keeps these links from inheriting the 44px
             coarse-pointer anchor minimum, which made them tall with
             top-aligned text on phones. */}
@@ -366,18 +352,6 @@ export default function AccountPage() {
                 </div>
               </div>
             </div>
-
-            {!firstName && !lastName && (
-              <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-accent/15 bg-accent/[0.04] px-3.5 py-3">
-                <UserRoundPlus size={16} className="mt-px shrink-0 text-accent" aria-hidden="true" />
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-neutral-900">Add your name</p>
-                  <p className="mt-0.5 text-sm leading-relaxed text-neutral-500">
-                    The home page greets you by name. Add yours below so we know what to call you.
-                  </p>
-                </div>
-              </div>
-            )}
 
             <form onSubmit={handleSaveProfile} className="mt-1">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -456,7 +430,6 @@ export default function AccountPage() {
         <SectionCard
           id="security"
           title="Security"
-          description="Your password and active sessions"
           icon={ShieldCheck}
         >
           <div className="divide-y divide-neutral-100">
@@ -467,11 +440,8 @@ export default function AccountPage() {
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/10 bg-accent/[0.08] text-accent">
                 <KeyRound size={17} aria-hidden="true" />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-neutral-900">Change password</span>
-                <span className="mt-0.5 block text-sm text-neutral-500">
-                  Update it with your current password
-                </span>
+              <span className="min-w-0 flex-1 text-sm font-semibold text-neutral-900">
+                Change password
               </span>
               <ChevronRight
                 size={16}
@@ -488,7 +458,6 @@ export default function AccountPage() {
                   </span>
                   <div className="min-w-0">
                     <h3 className="text-sm font-semibold text-neutral-900">Active sessions</h3>
-                    <p className="mt-0.5 text-sm text-neutral-500">Where you&rsquo;re signed in</p>
                   </div>
                 </div>
                 <button
@@ -561,9 +530,6 @@ export default function AccountPage() {
             <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-neutral-900">Sign out of this device</h3>
-                <p className="mt-0.5 text-sm text-neutral-500">
-                  You can sign back in whenever you like.
-                </p>
                 {signOutError && (
                   <p role="alert" className="mt-2 text-sm font-medium text-red-600">
                     {signOutError}
@@ -588,19 +554,15 @@ export default function AccountPage() {
         <SectionCard
           id="privacy"
           title="Data & privacy"
-          description="Your export, analytics choice, and legal links"
           icon={Download}
         >
           <div className="px-5 py-5 sm:px-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-neutral-900">
-                  Download a copy of your data
-                </h3>
+                <h3 className="text-sm font-semibold text-neutral-900">Export your data</h3>
                 <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-neutral-500">
-                  Export your profile, saved songs, playlists, listening history, reports you
-                  filed, and consent records as JSON. Your password and session tokens are never
-                  included.
+                  Your profile, saved songs, playlists, and listening history as JSON. Passwords
+                  and session tokens are never included.
                 </p>
               </div>
               <button
@@ -675,8 +637,7 @@ export default function AccountPage() {
                 id="account-delete-description"
                 className="mt-1 max-w-2xl text-sm leading-relaxed text-neutral-500"
               >
-                Permanently remove your profile, saved songs, playlists, listening history,
-                reports, and consent records. This cannot be undone.
+                Permanently delete your account and its data. This cannot be undone.
               </p>
             </div>
             {!showDelete && (
@@ -701,9 +662,6 @@ export default function AccountPage() {
               <label htmlFor="delete-password" className="block text-sm font-semibold text-neutral-700">
                 Confirm your current password
               </label>
-              <p className="mt-1 text-sm text-neutral-500">
-                We need it once to make sure it&rsquo;s really you.
-              </p>
               <input
                 id="delete-password"
                 type="password"

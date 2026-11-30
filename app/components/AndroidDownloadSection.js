@@ -55,10 +55,8 @@ export default function AndroidDownloadSection() {
           Install Luumbo on an Android phone
         </p>
         <p className="mt-1 text-xs font-medium leading-relaxed text-neutral-500">
-          Version {release.versionName}. The link opens GitHub on the phone to
-          fetch the installer; tap the file to install. Android asks you to
-          allow installs from this app the first time, because Luumbo is not on
-          the Play Store.
+          Version {release.versionName}. Download the APK on your phone and open it to install.
+          Android may ask you to allow installs from this app.
         </p>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
