@@ -720,7 +720,7 @@ function LibraryContent() {
   const showTabCounts = isOnline && !!user && !loading;
 
   // A hidden scrollbar gives no clue that a tab strip continues. Track the
-  // right edge so the fade and swipe hint appear only when tabs are hidden.
+  // right edge so the fade appears only when tabs are hidden.
   const measureTabs = useCallback(() => {
     measureTabOverflow(tablistRef.current, setMainTabsOverflow);
     measureTabOverflow(standoutsTablistRef.current, setStandoutsTabsOverflow);
@@ -994,11 +994,6 @@ function LibraryContent() {
               mainTabsOverflow.right ? "opacity-100" : "opacity-0"
             }`}
           />
-          {mainTabsOverflow.right && (
-            <p className="mt-1 text-[10px] font-medium text-neutral-400 sm:hidden">
-              Swipe for more tabs
-            </p>
-          )}
         </div>
 
         <div className="mt-4 md:mt-5">

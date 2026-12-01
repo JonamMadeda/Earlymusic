@@ -28,7 +28,7 @@ describe("library tab overflow affordance", () => {
     expect(source).not.toContain('aria-label="Scroll Standouts views');
     expect(source).not.toContain("ChevronLeft");
     expect(source).not.toContain("ChevronRight");
-    expect(source).toContain("Swipe for more tabs");
+    expect(source).not.toContain("Swipe for more tabs");
     expect(source).toContain("Swipe for more views");
   });
 
