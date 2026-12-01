@@ -885,7 +885,7 @@ function LibraryContent() {
           <button
             type="button"
             onClick={() => setActiveSong(downloadQueue[0], downloadQueue)}
-            className="btn-primary min-h-9 px-3.5 py-1.5 text-xs"
+            className="btn-primary tap-sm min-h-8 px-3.5 py-1.5 text-xs"
           >
             <Play size={11} fill="currentColor" />
             Play all
@@ -1247,7 +1247,7 @@ function LibraryContent() {
                             <button
                               type="button"
                               onClick={() => setActiveSong(savedQueue[0], savedQueue)}
-                              className="btn-primary min-h-9 px-3.5 py-1.5 text-xs"
+                              className="btn-primary tap-sm min-h-8 px-3.5 py-1.5 text-xs"
                             >
                               <Play size={11} fill="currentColor" />
                               Play all
