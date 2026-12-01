@@ -1243,7 +1243,7 @@ export default function SongsView() {
             looked settled. */}
         <section className="flex items-center justify-between gap-3 sm:pr-8">
           <div className="min-w-0">
-            <h1 className="page-title">
+            <h1 className="page-title hidden md:block">
               Songs
             </h1>
             <p className="mt-1 text-xs leading-5 font-medium text-neutral-500 sm:text-sm">

@@ -89,7 +89,7 @@ export default function PlaylistsPage() {
     <main className="min-h-[90vh] bg-transparent px-4 pb-40 pt-2 md:px-8 md:pt-6">
       <div className="max-w-5xl mx-auto">
         <section className="mb-8">
-          <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-3 md:flex">
             <div className="h-6 w-1 rounded-full bg-accent" />
             <h1 className="text-xl font-bold tracking-tight text-neutral-900 md:text-2xl uppercase">
               Playlists

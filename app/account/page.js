@@ -304,13 +304,13 @@ export default function AccountPage() {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
       <header className="mb-6">
-        <h1 className="page-title">Account</h1>
+        <h1 className="page-title hidden md:block">Account</h1>
         {/* Dense chip sizing keeps these links from inheriting the 44px
             coarse-pointer anchor minimum, which made them tall with
             top-aligned text on phones. */}
         <nav
           aria-label="Account sections"
-          className="no-scrollbar mt-5 flex gap-2 overflow-x-auto pb-1"
+          className="no-scrollbar mt-0 flex gap-2 overflow-x-auto pb-1 md:mt-5"
         >
           {ACCOUNT_SECTIONS.map((section) => (
             <a
