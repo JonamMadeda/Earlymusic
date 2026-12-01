@@ -124,10 +124,10 @@ export default function PickSongDialog({
                   >
                     <SongAvatar title={song.title} size="row" variant="mono" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold tracking-tight text-neutral-900">
+                      <span className="block truncate text-sm font-semibold leading-5 tracking-tight text-neutral-900">
                         {song.title}
                       </span>
-                      <span className="mt-0.5 block truncate text-xs font-medium text-neutral-400">
+                      <span className="mt-0.5 block truncate text-xs font-medium leading-4 text-neutral-500">
                         {song.author}
                       </span>
                     </span>

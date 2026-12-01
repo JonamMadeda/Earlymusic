@@ -90,8 +90,8 @@ const Sidebar = () => {
                 >
                   <SongAvatar title={song.title} size="xs" variant="mono" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold">{song.title}</p>
-                    <p className="truncate text-xs text-neutral-500">{song.author}</p>
+                    <p className="truncate text-xs font-semibold text-neutral-900">{song.title}</p>
+                    <p className="mt-0.5 truncate text-xs font-medium text-neutral-500">{song.author}</p>
                   </div>
                 </button>
               ))}

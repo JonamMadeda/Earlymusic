@@ -15,6 +15,7 @@ export default function ActionMenu({
   align = "right",
   className = "",
   triggerClassName = "",
+  icon: TriggerIcon = MoreHorizontal,
   buttonRef: buttonRefProp,
 }) {
   const [open, setOpen] = useState(false);
@@ -58,7 +59,7 @@ export default function ActionMenu({
           "tap-sm flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900"
         }
       >
-        <MoreHorizontal size={16} aria-hidden="true" />
+        <TriggerIcon size={16} aria-hidden="true" />
       </button>
 
       {open && (

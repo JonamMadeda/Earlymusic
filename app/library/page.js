@@ -31,6 +31,7 @@ import {
   Pencil,
   Share2,
   TrendingUp,
+  MoreVertical,
 } from "lucide-react";
 import Link from "next/link";
 import ActionMenu from "@/app/components/ActionMenu";
@@ -869,10 +870,59 @@ function LibraryContent() {
     }
   };
 
+  const downloadsHeader = activeTab === "downloads" ? (
+    <div className="flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="section-title">Downloads</h2>
+        {downloadedSongs.length > 0 && (
+          <p className="mt-0.5 text-xs font-medium text-neutral-500">
+            {downloadedSongs.length} {downloadedSongs.length === 1 ? "song" : "songs"}
+          </p>
+        )}
+      </div>
+      {downloadedSongs.length > 0 && (
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveSong(downloadQueue[0], downloadQueue)}
+            className="btn-primary min-h-9 px-3.5 py-1.5 text-xs"
+          >
+            <Play size={11} fill="currentColor" />
+            Play all
+          </button>
+          <ActionMenu
+            label="More download actions"
+            triggerTitle="More download options"
+            align="left"
+            icon={MoreVertical}
+          >
+            {({ close }) => (
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  handleClearDownloads();
+                }}
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-red-600 transition hover:bg-red-50"
+              >
+                <Trash2 size={15} aria-hidden="true" />
+                Clear all downloads
+              </button>
+            )}
+          </ActionMenu>
+        </div>
+      )}
+    </div>
+  ) : null;
+
   return (
     <div className="min-h-[90vh] bg-white px-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-3 sm:px-6 md:px-8 md:pt-5">
       <div className="mx-auto max-w-5xl">
         <h1 className="sr-only">Library</h1>
+
+        {downloadsHeader && (
+          <div className="mt-2 md:mt-2.5">{downloadsHeader}</div>
+        )}
 
         <div className="relative mt-2 md:mt-2.5">
           <div
@@ -959,48 +1009,6 @@ function LibraryContent() {
               aria-labelledby="library-tab-downloads"
               className="animate-fade-in"
             >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div className="min-w-0">
-                  <h2 className="section-title">Downloads</h2>
-                  {downloadedSongs.length > 0 && (
-                    <p className="mt-0.5 text-xs font-medium text-neutral-500">
-                      {downloadedSongs.length} {downloadedSongs.length === 1 ? "song" : "songs"}
-                    </p>
-                  )}
-                </div>
-                {downloadedSongs.length > 0 && (
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setActiveSong(downloadQueue[0], downloadQueue)}
-                      className="btn-primary min-h-9 px-3.5 py-1.5 text-xs"
-                    >
-                      <Play size={11} fill="currentColor" />
-                      Play all
-                    </button>
-                    <ActionMenu
-                      label="More download actions"
-                      triggerTitle="More download options"
-                      align="left"
-                    >
-                      {({ close }) => (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            close();
-                            handleClearDownloads();
-                          }}
-                          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-red-600 transition hover:bg-red-50"
-                        >
-                          <Trash2 size={15} aria-hidden="true" />
-                          Clear all downloads
-                        </button>
-                      )}
-                    </ActionMenu>
-                  </div>
-                )}
-              </div>
-
               {downloadedSongs.length === 0 && downloading.length === 0 ? (
                 <EmptyState
                   icon={Download}
@@ -1133,6 +1141,7 @@ function LibraryContent() {
                                       label={`More actions for ${song.title || "downloaded song"}`}
                                       triggerTitle="More"
                                       className="shrink-0"
+                                      icon={MoreVertical}
                                       triggerClassName="tap-sm flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-accent"
                                     >
                                       {({ close }) => (
@@ -1228,7 +1237,7 @@ function LibraryContent() {
                   {/* Liked songs */}
                   {activeTab === "saved" && (
                     <div>
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                      <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <h2 className="section-title">Liked songs</h2>
                           {savedSongs.length > 0 && (
@@ -1239,7 +1248,7 @@ function LibraryContent() {
                           )}
                         </div>
                         {savedSongs.length > 0 && (
-                          <div className="flex shrink-0 flex-wrap items-center gap-2">
+                          <div className="flex shrink-0 items-center gap-2">
                             <button
                               type="button"
                               onClick={() => setActiveSong(savedQueue[0], savedQueue)}
@@ -1435,7 +1444,7 @@ function LibraryContent() {
                       >
                         {topSongs.length > 0 ? (
                           <>
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                            <div className="flex items-center justify-between gap-3">
                               <div className="min-w-0">
                                 <h2 className="section-title">Your most played</h2>
                               </div>
@@ -1475,10 +1484,10 @@ function LibraryContent() {
                                     </span>
                                     <SongAvatar title={song.title} size="row" variant="mono" />
                                     <div className="min-w-0 flex-1">
-                                      <p className="truncate text-sm font-semibold tracking-tight text-neutral-900">
+                                      <p className="truncate text-sm font-semibold leading-5 tracking-tight text-neutral-900">
                                         {song.title}
                                       </p>
-                                      <p className="mt-0.5 truncate text-xs font-medium text-neutral-400">
+                                      <p className="mt-0.5 truncate text-xs font-medium leading-4 text-neutral-500">
                                         {song.author}
                                       </p>
                                     </div>
@@ -1598,11 +1607,11 @@ function LibraryContent() {
                                       <span className="min-w-0 flex-1">
                                         <span
                                           title={pick.song.title}
-                                          className="block truncate text-sm font-semibold tracking-tight text-neutral-900"
+                                          className="block truncate text-sm font-semibold leading-5 tracking-tight text-neutral-900"
                                         >
                                           {pick.song.title}
                                         </span>
-                                        <span className="mt-0.5 block truncate text-xs font-medium text-neutral-400">
+                                        <span className="mt-0.5 block truncate text-xs font-medium leading-4 text-neutral-500">
                                           {pick.song.author}
                                         </span>
                                       </span>
@@ -1711,11 +1720,11 @@ function LibraryContent() {
                                         <span className="min-w-0 flex-1">
                                           <span
                                             title={item.song.title}
-                                            className="block truncate text-sm font-semibold tracking-tight text-neutral-900"
+                                            className="block truncate text-sm font-semibold leading-5 tracking-tight text-neutral-900"
                                           >
                                             {item.song.title}
                                           </span>
-                                          <span className="mt-0.5 block truncate text-xs font-medium text-neutral-400">
+                                          <span className="mt-0.5 block truncate text-xs font-medium leading-4 text-neutral-500">
                                             {item.song.author}
                                           </span>
                                         </span>
@@ -1778,7 +1787,7 @@ function LibraryContent() {
                   {/* Playlists */}
                   {activeTab === "playlists" && (
                     <div>
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                      <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <h2 className="section-title">Playlists</h2>
                           {playlists.length > 0 && (

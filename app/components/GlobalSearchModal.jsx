@@ -150,10 +150,10 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
                 >
                   <SongAvatar title={song.title} size="sm" variant="mono" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-neutral-900 group-hover:text-accent">
+                    <p className="truncate text-xs font-semibold leading-4 text-neutral-900 group-hover:text-accent">
                       {song.title}
                     </p>
-                    <p className="truncate text-xs text-neutral-500">
+                    <p className="mt-0.5 truncate text-xs font-medium leading-4 text-neutral-500">
                       {song.author}
                     </p>
                   </div>

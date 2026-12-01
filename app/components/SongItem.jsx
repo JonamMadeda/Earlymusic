@@ -232,7 +232,7 @@ const SongItem = ({ song, onClick, saved, onToggleSave, isNew: isNewProp }) => {
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <p className="truncate text-sm font-semibold tracking-tight text-neutral-900">
+          <p className="truncate text-sm font-semibold leading-5 tracking-tight text-neutral-900">
             {song.title}
           </p>
           {isNew && (
@@ -242,11 +242,11 @@ const SongItem = ({ song, onClick, saved, onToggleSave, isNew: isNewProp }) => {
           )}
         </div>
         <div className="mt-0.5 flex items-center gap-1.5">
-          <p className="truncate text-xs font-medium text-neutral-400">
+          <p className="truncate text-xs font-medium leading-4 text-neutral-500">
             {song.author}
           </p>
           <span className="h-1 w-1 shrink-0 rounded-full bg-neutral-300" />
-          <span className="shrink-0 text-xs font-medium uppercase tracking-wider text-neutral-400">
+          <span className="shrink-0 text-xs font-medium uppercase leading-4 tracking-wider text-neutral-500">
             {normalizedCategory}
           </span>
           {song.duration === "Short" && (
