@@ -924,7 +924,7 @@ function LibraryContent() {
           <div className="mt-2 md:mt-2.5">{downloadsHeader}</div>
         )}
 
-        <div className="relative mt-2 md:mt-2.5">
+        <div className={`relative ${downloadsHeader ? "mt-5 md:mt-6" : "mt-2 md:mt-2.5"}`}>
           <div
             ref={tablistRef}
             role="tablist"
