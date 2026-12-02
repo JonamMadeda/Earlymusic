@@ -61,6 +61,22 @@ describe("library tab overflow affordance", () => {
     expect(standouts).toContain("bg-gradient-to-l from-white to-white/0");
     expect(standouts).toContain("size={13}");
   });
+
+  it("keeps every collection header above the tab strip", () => {
+    const header = source.slice(
+      source.indexOf("const libraryHeader = (() => {"),
+      source.indexOf('aria-label="Library collections"')
+    );
+
+    expect(header).toContain(">Downloads<");
+    expect(header).toContain(">Liked songs<");
+    expect(header).toContain(">Playlists<");
+    expect(header).toContain(">Standouts<");
+  });
+
+  it("does not repeat song counts inside download group headers", () => {
+    expect(source).not.toContain("groupedDownloads[letter].length");
+  });
 });
 
 describe("library downloads A-Z rail", () => {

@@ -870,61 +870,161 @@ function LibraryContent() {
     }
   };
 
-  const downloadsHeader = activeTab === "downloads" ? (
-    <div className="flex items-center justify-between gap-3">
-      <div className="min-w-0">
-        <h2 className="section-title">Downloads</h2>
-        {downloadedSongs.length > 0 && (
-          <p className="mt-0.5 text-xs font-medium text-neutral-500">
-            {downloadedSongs.length} {downloadedSongs.length === 1 ? "song" : "songs"}
-          </p>
-        )}
-      </div>
-      {downloadedSongs.length > 0 && (
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveSong(downloadQueue[0], downloadQueue)}
-            className="btn-primary tap-sm min-h-8 px-3.5 py-1.5 text-xs"
-          >
-            <Play size={11} fill="currentColor" />
-            Play all
-          </button>
-          <ActionMenu
-            label="More download actions"
-            triggerTitle="More download options"
-            align="left"
-            icon={MoreVertical}
-          >
-            {({ close }) => (
+  // Every collection shares the same top row: title, optional count, then its
+  // primary action. Keeping it above the collection tabs makes the page read
+  // the same way whichever tab is open.
+  const libraryHeader = (() => {
+    if (activeTab === "downloads") {
+      return (
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="section-title">Downloads</h2>
+            {downloadedSongs.length > 0 && (
+              <p className="mt-0.5 text-xs font-medium text-neutral-500">
+                {downloadedSongs.length} {downloadedSongs.length === 1 ? "song" : "songs"}
+              </p>
+            )}
+          </div>
+          {downloadedSongs.length > 0 && (
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  close();
-                  handleClearDownloads();
-                }}
-                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                onClick={() => setActiveSong(downloadQueue[0], downloadQueue)}
+                className="btn-primary tap-sm min-h-8 px-3.5 py-1.5 text-xs"
               >
-                <Trash2 size={15} aria-hidden="true" />
-                Clear all downloads
+                <Play size={11} fill="currentColor" />
+                Play all
               </button>
-            )}
-          </ActionMenu>
+              <ActionMenu
+                label="More download actions"
+                triggerTitle="More download options"
+                align="left"
+                icon={MoreVertical}
+              >
+                {({ close }) => (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      handleClearDownloads();
+                    }}
+                    className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    Clear all downloads
+                  </button>
+                )}
+              </ActionMenu>
+            </div>
+          )}
         </div>
-      )}
-    </div>
-  ) : null;
+      );
+    }
+
+    if (activeTab === "saved") {
+      return (
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="section-title">Liked songs</h2>
+            {savedSongs.length > 0 && (
+              <p className="mt-0.5 text-xs font-medium text-neutral-500">
+                {filteredSavedSongs.length} of {savedSongs.length}{" "}
+                {savedSongs.length === 1 ? "song" : "songs"}
+              </p>
+            )}
+          </div>
+          {user && isOnline && savedSongs.length > 0 && (
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveSong(savedQueue[0], savedQueue)}
+                className="btn-primary tap-sm min-h-8 px-3.5 py-1.5 text-xs"
+              >
+                <Play size={11} fill="currentColor" />
+                Play all
+              </button>
+              <ActionMenu
+                label="More liked-song actions"
+                triggerTitle="More liked-song options"
+                align="left"
+              >
+                {({ close }) => (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      playShuffled(savedQueue);
+                    }}
+                    className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                  >
+                    <Shuffle size={15} aria-hidden="true" />
+                    Shuffle all
+                  </button>
+                )}
+              </ActionMenu>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (activeTab === "playlists") {
+      return (
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="section-title">Playlists</h2>
+            {user && playlists.length > 0 && (
+              <p className="mt-0.5 text-xs font-medium text-neutral-500">
+                {playlists.length} {playlists.length === 1 ? "collection" : "collections"}
+              </p>
+            )}
+          </div>
+          {user && isOnline && (
+            <button
+              type="button"
+              onClick={() => setShowCreate(!showCreate)}
+              className="btn-primary tap-sm min-h-8 shrink-0 px-3.5 py-1.5 text-xs"
+            >
+              <Plus size={13} />
+              New Playlist
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    if (activeTab === "standouts") {
+      return (
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="section-title">Standouts</h2>
+          </div>
+          {user && isOnline && (
+            <ActionMenu
+              label="Standouts alert settings"
+              triggerTitle="More Standouts options"
+              className="shrink-0"
+            >
+              {({ close }) => <StandoutsNudgeSettings onDone={close} />}
+            </ActionMenu>
+          )}
+        </div>
+      );
+    }
+
+    return null;
+  })();
 
   return (
     <div className="min-h-[90vh] bg-white px-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-3 sm:px-6 md:px-8 md:pt-5">
       <div className="mx-auto max-w-5xl">
         <h1 className="sr-only">Library</h1>
 
-        {downloadsHeader && (
-          <div className="mt-2 md:mt-2.5">{downloadsHeader}</div>
+        {libraryHeader && (
+          <div className="mt-2 md:mt-2.5">{libraryHeader}</div>
         )}
 
-        <div className={`relative ${downloadsHeader ? "mt-5 md:mt-6" : "mt-2 md:mt-2.5"}`}>
+        <div className={`relative ${libraryHeader ? "mt-5 md:mt-6" : "mt-2 md:mt-2.5"}`}>
           <div
             ref={tablistRef}
             role="tablist"
@@ -1070,10 +1170,6 @@ function LibraryContent() {
                             <div className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/[0.07] text-xs font-bold text-accent">
                               {letter}
                             </div>
-                            <span className="text-xs font-medium text-neutral-500">
-                              {groupedDownloads[letter].length}{" "}
-                              {groupedDownloads[letter].length === 1 ? "song" : "songs"}
-                            </span>
                           </div>
                           <div className="flex flex-col divide-y divide-neutral-200/70">
                             {groupedDownloads[letter].map((song) => {
@@ -1232,49 +1328,6 @@ function LibraryContent() {
                   {/* Liked songs */}
                   {activeTab === "saved" && (
                     <div>
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <h2 className="section-title">Liked songs</h2>
-                          {savedSongs.length > 0 && (
-                            <p className="mt-0.5 text-xs font-medium text-neutral-500">
-                              {filteredSavedSongs.length} of {savedSongs.length}{" "}
-                              {savedSongs.length === 1 ? "song" : "songs"}
-                            </p>
-                          )}
-                        </div>
-                        {savedSongs.length > 0 && (
-                          <div className="flex shrink-0 items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setActiveSong(savedQueue[0], savedQueue)}
-                              className="btn-primary tap-sm min-h-8 px-3.5 py-1.5 text-xs"
-                            >
-                              <Play size={11} fill="currentColor" />
-                              Play all
-                            </button>
-                            <ActionMenu
-                              label="More liked-song actions"
-                              triggerTitle="More liked-song options"
-                              align="left"
-                            >
-                              {({ close }) => (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    close();
-                                    playShuffled(savedQueue);
-                                  }}
-                                  className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
-                                >
-                                  <Shuffle size={15} aria-hidden="true" />
-                                  Shuffle all
-                                </button>
-                              )}
-                            </ActionMenu>
-                          </div>
-                        )}
-                      </div>
-
                       {savedSongs.length > 0 && (
                         <div className="search-field mt-3 flex h-10 items-center gap-2 rounded-xl border border-neutral-200/80 bg-neutral-50 px-3 text-neutral-500 transition focus-within:border-neutral-300 focus-within:bg-white">
                           <Search size={14} className="shrink-0 text-neutral-400" />
@@ -1422,13 +1475,6 @@ function LibraryContent() {
                             </p>
                           )}
                         </div>
-                        <ActionMenu
-                          label="Standouts alert settings"
-                          triggerTitle="More Standouts options"
-                          className="ml-auto"
-                        >
-                          {({ close }) => <StandoutsNudgeSettings onDone={close} />}
-                        </ActionMenu>
                       </div>
                     {/* Most listened — this user's top 10 by play count */}
                     {standoutsSubTab === "top" && (
@@ -1782,25 +1828,6 @@ function LibraryContent() {
                   {/* Playlists */}
                   {activeTab === "playlists" && (
                     <div>
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <h2 className="section-title">Playlists</h2>
-                          {playlists.length > 0 && (
-                            <p className="mt-0.5 text-xs font-medium text-neutral-500">
-                              {playlists.length} {playlists.length === 1 ? "collection" : "collections"}
-                            </p>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setShowCreate(!showCreate)}
-                          className="btn-primary min-h-9 shrink-0 px-3.5 py-1.5 text-xs"
-                        >
-                          <Plus size={13} />
-                          New Playlist
-                        </button>
-                      </div>
-
                       {showCreate && (
                         <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center">
                           <input
