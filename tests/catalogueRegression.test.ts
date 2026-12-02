@@ -620,16 +620,36 @@ describe("upload publication feedback", () => {
     return { h, page };
   }
 
-  it("defaults to pending review with an unknown rights classification", () => {
+  it("defaults to a publish-ready Luumbo Original preset", () => {
     const { page } = uploadHarness();
-    expect(find(page.tree, (node) => node.props.id === "upload-publication-status").props.value).toBe("pending");
-    expect(find(page.tree, (node) => node.props.id === "upload-rights-status").props.value).toBe("unknown");
+    expect(find(page.tree, (node) => node.props.id === "upload-publication-status").props.value).toBe("approved");
+    expect(find(page.tree, (node) => node.props.id === "upload-rights-status").props.value).toBe("church_original");
+    expect(find(page.tree, (node) => node.props.id === "upload-rights-note").props.value).toBe(
+      songRights.SONG_RIGHTS_DEFAULT_NOTES.church_original
+    );
+  });
+
+  it("fills a preset's attribution without overwriting a hand-written note", () => {
+    const { page } = uploadHarness();
+    button(page.tree, songRights.SONG_RIGHTS_LABELS.third_party).props.onClick();
+    page.render();
+    expect(find(page.tree, (node) => node.props.id === "upload-rights-status").props.value).toBe("third_party");
+    expect(find(page.tree, (node) => node.props.id === "upload-rights-note").props.value).toBe(
+      songRights.SONG_RIGHTS_DEFAULT_NOTES.third_party
+    );
+
+    change(find(page.tree, (node) => node.props.id === "upload-rights-note"), "Used with permission.");
+    page.render();
+    button(page.tree, songRights.SONG_RIGHTS_LABELS.church_original).props.onClick();
+    page.render();
+    expect(find(page.tree, (node) => node.props.id === "upload-rights-status").props.value).toBe("church_original");
+    expect(find(page.tree, (node) => node.props.id === "upload-rights-note").props.value).toBe("Used with permission.");
   });
 
   it.each(["approved", "pending"])("saves the selected %s status and reports its visibility", async (status) => {
     const { h, page } = uploadHarness();
     const select = find(page.tree, (node) => node.props.id === "upload-publication-status");
-    expect(select.props.value).toBe("pending");
+    expect(select.props.value).toBe("approved");
     change(find(page.tree, (node) => node.props.id === "upload-rights-status"), "third_party");
     change(find(page.tree, (node) => node.props.id === "upload-rights-note"), "  Used with permission.  ");
     change(select, status);
@@ -658,13 +678,16 @@ describe("upload publication feedback", () => {
     button(page.tree, "Start over").props.onClick();
     page.render();
 
-    expect(find(page.tree, (node) => node.props.id === "upload-publication-status").props.value).toBe("pending");
-    expect(find(page.tree, (node) => node.props.id === "upload-rights-status").props.value).toBe("unknown");
-    expect(find(page.tree, (node) => node.props.id === "upload-rights-note").props.value).toBe("");
+    expect(find(page.tree, (node) => node.props.id === "upload-publication-status").props.value).toBe("approved");
+    expect(find(page.tree, (node) => node.props.id === "upload-rights-status").props.value).toBe("church_original");
+    expect(find(page.tree, (node) => node.props.id === "upload-rights-note").props.value).toBe(
+      songRights.SONG_RIGHTS_DEFAULT_NOTES.church_original
+    );
   });
 
   it("blocks approved uploads with an unknown classification before uploading", async () => {
     const { h, page } = uploadHarness();
+    change(find(page.tree, (node) => node.props.id === "upload-rights-status"), "unknown");
     change(find(page.tree, (node) => node.props.id === "upload-publication-status"), "approved");
     page.render();
 

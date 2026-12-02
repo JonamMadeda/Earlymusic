@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../context/AuthContext";
 import {
+  SONG_RIGHTS_DEFAULT_NOTES,
   SONG_RIGHTS_LABELS,
   SONG_RIGHTS_STATUSES,
+  SONG_RIGHTS_UPLOAD_DEFAULT,
   type SongRightsStatus,
 } from "@/lib/songRights";
 import {
@@ -60,9 +62,9 @@ export default function UploadPage() {
   const [originalSongs, setOriginalSongs] = useState<OriginalSong[]>([{ title: "", artist: "" }]);
   const [category, setCategory] = useState("Worship");
   const [duration, setDuration] = useState("Long");
-  const [publicationStatus, setPublicationStatus] = useState<SongStatus>("pending");
-  const [rightsStatus, setRightsStatus] = useState<SongRightsStatus>("unknown");
-  const [rightsNote, setRightsNote] = useState("");
+  const [publicationStatus, setPublicationStatus] = useState<SongStatus>("approved");
+  const [rightsStatus, setRightsStatus] = useState<SongRightsStatus>(SONG_RIGHTS_UPLOAD_DEFAULT);
+  const [rightsNote, setRightsNote] = useState(SONG_RIGHTS_DEFAULT_NOTES[SONG_RIGHTS_UPLOAD_DEFAULT]);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [isPublishing, setIsPublishing] = useState(false);
   const [doneCount, setDoneCount] = useState(0);
@@ -148,6 +150,19 @@ export default function UploadPage() {
     const updated = [...originalSongs];
     updated[index][field] = value;
     setOriginalSongs(updated);
+  };
+
+  // One tap sets the classification and its ready-made attribution. Hand-written
+  // notes are left alone so a preset never overwrites someone's wording.
+  const applyRightsPreset = (status: SongRightsStatus) => {
+    setRightsStatus(status);
+    setRightsNote((current) => {
+      const trimmed = current.trim();
+      const knownNotes = Object.values(SONG_RIGHTS_DEFAULT_NOTES).map((note) => note.trim());
+      return !trimmed || knownNotes.includes(trimmed)
+        ? SONG_RIGHTS_DEFAULT_NOTES[status]
+        : current;
+    });
   };
 
   const publishOne = async (
@@ -287,9 +302,9 @@ export default function UploadPage() {
   const resetAll = () => {
     setQueue([]);
     setAuthor("Pastor Marita Mbae");
-    setPublicationStatus("pending");
-    setRightsStatus("unknown");
-    setRightsNote("");
+    setPublicationStatus("approved");
+    setRightsStatus(SONG_RIGHTS_UPLOAD_DEFAULT);
+    setRightsNote(SONG_RIGHTS_DEFAULT_NOTES[SONG_RIGHTS_UPLOAD_DEFAULT]);
     setOriginalSongs([{ title: "", artist: "" }]);
     setDoneCount(0);
     setPublishTotal(0);
@@ -315,7 +330,7 @@ export default function UploadPage() {
           <div className="min-w-0">
             <h1 className="text-xl font-bold tracking-tight text-neutral-900">Upload Tracks</h1>
             <p className="text-xs leading-5 text-neutral-500">
-              New uploads are held for review. Classify their rights before publishing them from the Vault.
+              Luumbo Originals are pre-filled. Switch to the third-party preset when the song belongs to another writer.
             </p>
           </div>
         </div>
@@ -475,6 +490,31 @@ export default function UploadPage() {
             </div>
           </div>
 
+          <div className="mt-3 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+              <span className="text-xs font-semibold text-neutral-500">Quick fill</span>
+              <span className="text-[11px] font-medium text-neutral-400">Sets the tag and attribution below</span>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {(["church_original", "third_party"] as SongRightsStatus[]).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => applyRightsPreset(value)}
+                  disabled={isPublishing}
+                  aria-pressed={rightsStatus === value}
+                  className={`rounded-lg border px-2 py-2 text-xs font-semibold transition disabled:opacity-60 ${
+                    rightsStatus === value
+                      ? "border-accent/30 bg-white text-accent shadow-sm"
+                      : "border-neutral-200 bg-white text-neutral-500 hover:text-neutral-900"
+                  }`}
+                >
+                  {SONG_RIGHTS_LABELS[value]}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="mt-3 flex flex-col gap-1.5">
             <label htmlFor="upload-rights-status" className="text-xs font-semibold text-neutral-500">
               Listener-facing rights tag
@@ -498,9 +538,22 @@ export default function UploadPage() {
           </div>
 
           <div className="mt-3 flex flex-col gap-1.5">
-            <label htmlFor="upload-rights-note" className="text-xs font-semibold text-neutral-500">
-              Rights note shown to listeners (optional)
-            </label>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+              <label htmlFor="upload-rights-note" className="text-xs font-semibold text-neutral-500">
+                Rights note shown to listeners (optional)
+              </label>
+              {SONG_RIGHTS_DEFAULT_NOTES[rightsStatus] &&
+                rightsNote !== SONG_RIGHTS_DEFAULT_NOTES[rightsStatus] && (
+                  <button
+                    type="button"
+                    onClick={() => setRightsNote(SONG_RIGHTS_DEFAULT_NOTES[rightsStatus])}
+                    disabled={isPublishing}
+                    className="text-[11px] font-bold text-accent transition hover:text-neutral-900 disabled:opacity-60"
+                  >
+                    Use default text
+                  </button>
+                )}
+            </div>
             <textarea
               id="upload-rights-note"
               value={rightsNote}
