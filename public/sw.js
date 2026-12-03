@@ -1,4 +1,4 @@
-const CACHE_NAME = "lumbo-app-v10";
+const CACHE_NAME = "lumbo-app-v11";
 const SHELL_CACHE = `${CACHE_NAME}-offline`;
 const OFFLINE_URL = "/library?tab=downloads";
 const AUDIO_CACHE = "lumbo-audio-cache-v1";
@@ -15,32 +15,72 @@ self.addEventListener("install", (event) => {
   event.waitUntil(prepareOfflineShell().then(() => self.skipWaiting()));
 });
 
+// `src`/`href` attributes and CSS `url(...)` values are scanned from the
+// document. Only same-origin paths under /_next/static/ are shell assets.
+//
+// The leading-path check matters: a CSS data URI can embed its own url()
+// token (the player noise texture ends with filter='url(%23n)'). Resolving
+// "%23n" against the stylesheet produced /_next/static/css/%23n, whose 404
+// used to abort every install and leave an older worker serving an older
+// Downloads page.
+const addShellAsset = (value, base, target) => {
+  const raw = String(value).trim();
+  if (!raw.startsWith("/") && !raw.startsWith("./") && !raw.startsWith("../")) return;
+  let url;
+  try {
+    url = new URL(raw.replaceAll("&amp;", "&"), base);
+  } catch {
+    return;
+  }
+  if (url.origin === self.location.origin && url.pathname.startsWith("/_next/static/")) {
+    target.add(url.href);
+  }
+};
+
 const prepareOfflineShell = async () => {
   const cache = await caches.open(SHELL_CACHE);
   const page = await fetch(OFFLINE_URL, { cache: "reload" });
   if (!page.ok || !page.headers.get("content-type")?.includes("text/html")) {
     throw new Error("Unable to prepare offline downloads");
   }
-  const html = await page.clone().text();
-  const assets = new Set();
-  const addAsset = (value, base = self.location.origin) => {
-    const url = new URL(value.replaceAll("&amp;", "&"), base);
-    if (url.origin === self.location.origin && url.pathname.startsWith("/_next/static/")) {
-      assets.add(url.href);
-    }
-  };
-  for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) addAsset(match[1]);
+  const html = await page.text();
+
+  // Scripts and stylesheets referenced by the document are required: without
+  // them the cached page cannot hydrate. Fonts and other CSS resources are
+  // best-effort so one missing file cannot disable offline mode entirely.
+  const required = new Set();
+  const optional = new Set();
+  for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    addShellAsset(match[1], self.location.origin, required);
+  }
+
   // The shell must retain its own build's chunks even when the browsing cache is trimmed.
-  for (const url of assets) {
+  for (const url of required) {
     const response = await fetch(url, { cache: "reload" });
     if (!response.ok) throw new Error("Unable to prepare offline assets");
     if (response.headers.get("content-type")?.includes("text/css")) {
       const css = await response.clone().text();
-      for (const match of css.matchAll(/url\(["']?([^"'()]+)["']?\)/g)) addAsset(match[1], url);
+      for (const match of css.matchAll(/url\(["']?([^"'()]+)["']?\)/g)) {
+        addShellAsset(match[1], url, optional);
+      }
     }
     await cache.put(url, response);
   }
-  await cache.put(OFFLINE_URL, page);
+
+  for (const url of optional) {
+    if (required.has(url)) continue;
+    try {
+      const response = await fetch(url, { cache: "reload" });
+      if (response.ok) await cache.put(url, response);
+    } catch {}
+  }
+
+  // Store the HTML we already read. Keeping the original response body alive
+  // across every asset fetch risked it being closed before Cache.put read it.
+  await cache.put(
+    OFFLINE_URL,
+    new Response(html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } })
+  );
 };
 
 self.addEventListener("activate", (event) => {

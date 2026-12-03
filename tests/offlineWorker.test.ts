@@ -78,6 +78,54 @@ describe("offline application shell", () => {
     expect(await (await w.request("/_next/static/app.js"))?.text()).toBe("asset");
   });
 
+  it("ignores url() tokens inside CSS data URIs", async () => {
+    // The player noise texture ends with filter='url(%23n)'. Treating that as
+    // a stylesheet-relative asset requested /_next/static/css/%23n, whose 404
+    // aborted the install and left an older worker serving an older shell.
+    const w = worker();
+    const html = '<link rel="stylesheet" href="/_next/static/noise.css"><script src="/_next/static/app.js"></script>';
+    w.fetch.mockImplementation(async (request: any) => {
+      const url = absolute(request);
+      if (url === offlineUrl) return new Response(html, { headers: { "Content-Type": "text/html" } });
+      if (url.endsWith("noise.css")) {
+        return new Response(
+          `.x{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect filter='url(%23n)'/%3E%3C/svg%3E")}`,
+          { headers: { "Content-Type": "text/css" } }
+        );
+      }
+      return new Response("asset");
+    });
+
+    await w.lifecycle("install");
+    expect(w.self.skipWaiting).toHaveBeenCalledOnce();
+    expect(w.fetch.mock.calls.map(([request]) => absolute(request))).toEqual([
+      offlineUrl, `${origin}/_next/static/noise.css`, `${origin}/_next/static/app.js`,
+    ]);
+
+    w.offline();
+    expect((await w.request("/library?tab=downloads", {}, "navigate"))?.status).toBe(200);
+  });
+
+  it("keeps installing when an optional CSS resource is missing", async () => {
+    const w = worker();
+    const html = '<link rel="stylesheet" href="/_next/static/site.css"><script src="/_next/static/app.js"></script>';
+    w.fetch.mockImplementation(async (request: any) => {
+      const url = absolute(request);
+      if (url === offlineUrl) return new Response(html, { headers: { "Content-Type": "text/html" } });
+      if (url.endsWith("site.css")) {
+        return new Response('@font-face{src:url("/_next/static/media/missing.woff2")}', { headers: { "Content-Type": "text/css" } });
+      }
+      if (url.endsWith("missing.woff2")) return new Response("missing", { status: 404 });
+      return new Response("asset");
+    });
+
+    await w.lifecycle("install");
+    expect(w.self.skipWaiting).toHaveBeenCalledOnce();
+    w.offline();
+    expect((await w.request("/library?tab=downloads", {}, "navigate"))?.status).toBe(200);
+    expect(await (await w.request("/_next/static/app.js"))?.text()).toBe("asset");
+  });
+
   it("does not replace a working installation if shell preparation fails", async () => {
     const w = worker();
     w.fetch.mockRejectedValueOnce(new TypeError("offline"));
