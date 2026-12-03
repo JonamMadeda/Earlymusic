@@ -15,6 +15,7 @@ import {
   Play,
   Quote,
   Shuffle,
+  Sparkles,
   Star,
   Sun,
   Sunrise,
@@ -68,27 +69,12 @@ const recentlyPlayedMeta = (song) => {
 // These are plain render helpers, not components: the hero is a single
 // surface, and calling them inline keeps the whole tree visible to tests that
 // walk page.js without a DOM.
-const heroArtwork = ({ title, badge = "" }) => (
-  <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-neutral-800 bg-[#0f172a] text-2xl font-bold text-white shadow-sm retro-grooves">
+const heroArtwork = ({ title }) => (
+  <div
+    aria-hidden="true"
+    className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-neutral-800 bg-[#0f172a] text-2xl font-bold text-white shadow-sm retro-grooves"
+  >
     {initialLetter(title)}
-    {badge && (
-      <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-md bg-ink px-1 text-[10px] font-semibold uppercase tracking-wider text-white ring-2 ring-white">
-        {badge}
-      </span>
-    )}
-  </div>
-);
-
-const newCard = ({ title, label, description }) => (
-  <div className="flex min-w-0 items-center gap-3">
-    {heroArtwork({ title, badge: "N" })}
-    <div className="min-w-0">
-      <p className="text-[10px] font-semibold uppercase leading-none tracking-wider text-accent">
-        {label}
-      </p>
-      <p className="mt-1 truncate text-sm font-semibold leading-5 text-neutral-900">{title}</p>
-      <p className="mt-0.5 line-clamp-2 text-xs leading-4 text-neutral-500">{description}</p>
-    </div>
   </div>
 );
 
@@ -131,9 +117,14 @@ const standoutCard = ({ song, onPlay }) => {
       </div>
       <Link
         href="/library?tab=standouts"
-        className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-500 transition hover:text-accent"
+        className="group mt-2 inline-flex items-center gap-1 text-xs font-semibold text-neutral-500 transition hover:text-accent"
       >
-        View Standouts <ArrowRight size={12} aria-hidden="true" />
+        View Standouts{" "}
+        <ArrowRight
+          size={12}
+          aria-hidden="true"
+          className="transition-transform group-hover:translate-x-0.5"
+        />
       </Link>
     </div>
   );
@@ -153,7 +144,7 @@ const verseCard = ({
     <div className="flex min-w-0 items-start gap-2">
       <Quote size={12} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
       <div className="min-w-0">
-        <p className="line-clamp-2 text-xs italic leading-snug text-neutral-700">
+        <p className="line-clamp-3 text-xs italic leading-snug text-neutral-700">
           “{verse.text}”
         </p>
         <p className="mt-0.5 text-xs font-semibold text-accent">{verse.ref}</p>
@@ -169,7 +160,7 @@ const verseCard = ({
         type="button"
         onClick={onPrev}
         aria-label="Previous verse"
-        className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 transition hover:text-neutral-700"
+        className="tap-sm flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
       >
         <ChevronLeft size={14} aria-hidden="true" />
       </button>
@@ -180,7 +171,7 @@ const verseCard = ({
           aria-pressed={paused}
           aria-label={paused ? "Resume verse rotation" : "Pause verse rotation"}
           title={paused ? "Resume verse rotation" : "Pause verse rotation"}
-          className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 transition hover:text-neutral-700"
+          className="tap-sm flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
         >
           {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
         </button>
@@ -189,7 +180,7 @@ const verseCard = ({
         type="button"
         onClick={onNext}
         aria-label="Next verse"
-        className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 transition hover:text-neutral-700"
+        className="tap-sm flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
       >
         <ChevronRight size={14} aria-hidden="true" />
       </button>
@@ -198,7 +189,7 @@ const verseCard = ({
         onClick={onCopy}
         aria-label={copyState === "copied" ? "Verse copied" : "Copy verse"}
         title="Copy verse"
-        className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 transition hover:text-neutral-700"
+        className="tap-sm flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
       >
         {copyState === "copied" ? (
           <Check size={14} className="font-bold text-accent" aria-hidden="true" />
@@ -261,8 +252,24 @@ export default function HomeHero({
   const { user, profile, loading: authLoading } = useAuth();
   const { items, unread, unreadIds, dismissedIds } = useNotificationFeed();
 
-  const season = getWorshipSeason();
-  const greeting = greetingFor(new Date().getHours());
+  // Date.now() is impure, so the clock is read after mount and refreshed hourly.
+  // It also keeps "recently added" honest on a tab left open across midnight,
+  // and the greeting in step with the listener's clock: the server renders in
+  // its own timezone, so reading the hour during render mismatched on hydration.
+  const [now, setNow] = useState(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const interval = setInterval(tick, 60 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const season = useMemo(
+    () => getWorshipSeason(now == null ? undefined : new Date(now)),
+    [now]
+  );
+  const greeting =
+    now == null ? { text: "Welcome", icon: Sparkles } : greetingFor(new Date(now).getHours());
   const GreetingIcon = greeting.icon;
   const userName = profile?.first_name || null;
 
@@ -287,16 +294,8 @@ export default function HomeHero({
     return songs.find((song) => String(song.id) === id) || null;
   }, [newRelease, songs]);
 
-  // Date.now() is impure, so the clock is read after mount and refreshed hourly.
-  // It also keeps "recently added" honest on a tab left open across midnight.
-  const [now, setNow] = useState(null);
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    tick();
-    const interval = setInterval(tick, 60 * 60 * 1000);
-    return () => clearInterval(interval);
-  }, []);
-
+  // The seven-day window keeps "recently added" honest on a tab left open
+  // across midnight; `now` is refreshed hourly above.
   const newThisWeek = useMemo(() => {
     if (now == null) return [];
     const cutoff = now - 7 * 86_400_000;
@@ -320,6 +319,15 @@ export default function HomeHero({
     if (hasRealHistory && recentlyPlayed.length > 0) return "returning";
     return "discover";
   }, [activeSong, newRelease, hasRealHistory, latestNewUnplayed, recentlyPlayed.length]);
+
+  // The track the hero is currently about, so the artwork can sit beside the
+  // title and the rail can avoid repeating the same song.
+  const heroSong = useMemo(() => {
+    if (heroState === "active") return activeSong;
+    if (heroState === "announcement") return releaseSong;
+    if (heroState === "new") return latestNewSong;
+    return null;
+  }, [heroState, activeSong, releaseSong, latestNewSong]);
 
   const stats = useMemo(
     () => ({
@@ -369,6 +377,7 @@ export default function HomeHero({
   }, [activeSong, versePaused, reduceMotion, verseList.length]);
 
   const verse = verseList[verseIndex] || verses[0];
+  const [copyAttempt, setCopyAttempt] = useState(0);
 
   const copyVerse = useCallback(async () => {
     const current = verseList[verseIndex] || verses[0];
@@ -381,8 +390,16 @@ export default function HomeHero({
     } catch {
       setVerseCopyState("failed");
     }
-    setTimeout(() => setVerseCopyState("idle"), 2500);
+    // Repeated taps restart the confirmation window instead of letting an
+    // earlier timer clear the new state early.
+    setCopyAttempt((attempt) => attempt + 1);
   }, [verseIndex, verseList]);
+
+  useEffect(() => {
+    if (verseCopyState === "idle") return;
+    const timer = setTimeout(() => setVerseCopyState("idle"), 2500);
+    return () => clearTimeout(timer);
+  }, [verseCopyState, copyAttempt]);
 
   const stepVerse = useCallback(
     (direction) => {
@@ -521,7 +538,11 @@ export default function HomeHero({
   }, [heroState, onShuffleAll, songs.length]);
 
   const railStandout =
-    standoutSong && standoutSong.id !== activeSong?.id ? standoutSong : null;
+    standoutSong &&
+    standoutSong.id !== activeSong?.id &&
+    standoutSong.id !== heroSong?.id
+      ? standoutSong
+      : null;
   const scriptureRail = verseCard({
     verse,
     copyState: verseCopyState,
@@ -533,31 +554,25 @@ export default function HomeHero({
     onNext: () => stepVerse(1),
   });
 
-  let rightRail;
-  if (heroState === "announcement" || heroState === "new") {
-    rightRail = newCard({
-      title: heroContent.title,
-      label: heroContent.label,
-      description: heroContent.description,
-    });
-  } else if ((heroState === "returning" || heroState === "active") && railStandout) {
-    rightRail = standoutCard({
-      song: railStandout,
-      onPlay: () => playSong(railStandout, songs),
-    });
-  } else {
-    rightRail = scriptureRail;
-  }
+  // The rail adds something the main panel is not already saying: the verse on
+  // the quiet discover state, otherwise a standout song when one is available.
+  const rightRail =
+    heroState === "discover" || !railStandout
+      ? scriptureRail
+      : standoutCard({
+          song: railStandout,
+          onPlay: () => playSong(railStandout, songs),
+        });
 
   return (
     <section
       aria-labelledby="home-hero-title"
       className="relative rounded-xl border border-accent/10 bg-gradient-to-br from-accent/[0.07] via-white to-accent/[0.025] p-4 shadow-2xs sm:p-5 md:p-6"
     >
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0 flex-1 space-y-2.5">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+        <div className="min-w-0 flex-1 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded border border-accent/10 bg-accent/[0.05] px-2 py-0.5 text-xs font-semibold text-neutral-700">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded border border-accent/10 bg-accent/[0.05] px-2 text-xs font-semibold text-neutral-700">
               <GreetingIcon size={12} className="text-accent" aria-hidden="true" />
               <span>
                 {greeting.text}
@@ -568,26 +583,29 @@ export default function HomeHero({
                 )}
               </span>
             </span>
-            {season.label && (
-              <span className="inline-flex items-center rounded border border-accent/15 bg-accent/[0.04] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
+            {season.label && season.label !== heroContent.label && (
+              <span className="inline-flex h-6 items-center rounded border border-accent/15 bg-accent/[0.04] px-2 text-[10px] font-semibold uppercase tracking-wider text-accent">
                 {season.label}
               </span>
             )}
           </div>
 
-          <div>
-            {heroContent.label && (
-              <p className="text-[10px] font-semibold uppercase leading-none tracking-wider text-accent">
-                {heroContent.label}
+          <div className="flex min-w-0 items-start gap-3">
+            {heroSong && <div className="shrink-0 pt-0.5">{heroArtwork({ title: heroSong.title })}</div>}
+            <div className="min-w-0">
+              {heroContent.label && (
+                <p className="text-[10px] font-semibold uppercase leading-none tracking-wider text-accent">
+                  {heroContent.label}
+                </p>
+              )}
+              <h1 id="home-hero-title" className="page-title mt-1">
+                <span className="sr-only">Luumbo Home — </span>
+                {heroContent.title}
+              </h1>
+              <p className="mt-1 line-clamp-2 max-w-md text-sm leading-relaxed text-neutral-500">
+                {heroContent.description}
               </p>
-            )}
-            <h1 id="home-hero-title" className="page-title mt-1">
-              <span className="sr-only">Luumbo Home — </span>
-              {heroContent.title}
-            </h1>
-            <p className="mt-1 line-clamp-2 max-w-md text-sm leading-relaxed text-neutral-500">
-              {heroContent.description}
-            </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -595,77 +613,63 @@ export default function HomeHero({
             {secondaryAction && actionButton(secondaryAction, "secondary")}
             <Link
               href="/songs"
-              className="tap-sm inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 py-2 text-xs font-semibold text-neutral-600 transition hover:bg-accent/[0.06] hover:text-accent"
+              className="group inline-flex min-h-11 items-center gap-1.5 rounded-button px-3 text-sm font-semibold text-neutral-600 transition hover:bg-accent/[0.06] hover:text-accent"
             >
-              Browse songs <ArrowRight size={14} aria-hidden="true" />
+              Browse songs{" "}
+              <ArrowRight
+                size={15}
+                aria-hidden="true"
+                className="transition-transform group-hover:translate-x-0.5"
+              />
             </Link>
           </div>
 
           {!isLoading && stats.total > 0 && (
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs leading-4 text-neutral-500">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-neutral-500">
               <span className="whitespace-nowrap">
                 {stats.total} {stats.total === 1 ? "song" : "songs"}
               </span>
-              {stats.artists > 1 ? (
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <span aria-hidden="true" className="text-neutral-300">·</span>
-                  <span>
-                    {stats.artists} artists
-                  </span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <span aria-hidden="true" className="text-neutral-300">·</span>
-                  <span>Worship &amp; Praise</span>
-                </span>
-              )}
+              <span className="whitespace-nowrap">
+                {stats.artists > 1 ? `${stats.artists} artists` : "Worship & Praise"}
+              </span>
               {stats.newCount > 0 && (
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <span aria-hidden="true" className="text-neutral-300">·</span>
-                  <a
-                    href="#newest-songs"
-                    className="tap-sm inline-flex min-h-8.5 items-center gap-1 rounded-md font-semibold text-accent hover:underline"
-                  >
-                    {stats.newCount} recently added
-                  </a>
-                </span>
+                <a
+                  href="#newest-songs"
+                  className="whitespace-nowrap font-semibold text-accent underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
+                >
+                  {stats.newCount} recently added
+                </a>
               )}
               {hasRealHistory && recentlyPlayed.length > 0 && (
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <span aria-hidden="true" className="text-neutral-300">·</span>
-                  <a
-                    href="#recently-played"
-                    className="tap-sm inline-flex min-h-8.5 items-center gap-1 rounded-md font-semibold text-accent hover:underline"
-                  >
-                    <Clock size={13} aria-hidden="true" /> Continue Listening
-                  </a>
-                </span>
-              )}
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span aria-hidden="true" className="text-neutral-300">·</span>
                 <a
-                  href="#featured-songs"
-                  className="tap-sm inline-flex min-h-8.5 items-center gap-1 rounded-md font-semibold text-neutral-500 transition hover:text-accent"
+                  href="#recently-played"
+                  className="whitespace-nowrap font-semibold text-accent underline-offset-2 hover:underline"
                 >
-                  <Star size={13} aria-hidden="true" /> Featured
+                  <Clock size={12} aria-hidden="true" className="mr-1 inline align-[-2px]" />
+                  Continue Listening
                 </a>
-              </span>
-              {!authLoading && !user && (
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <span aria-hidden="true" className="text-neutral-300">·</span>
-                  <Link
-                    href="/auth"
-                    className="tap-sm inline-flex min-h-8.5 items-center gap-1 rounded-md font-semibold text-neutral-500 transition hover:text-accent"
-                  >
-                    <LogIn size={13} aria-hidden="true" /> Sign in to save your place
-                  </Link>
-                </span>
               )}
-            </p>
+              <a
+                href="#featured-songs"
+                className="whitespace-nowrap font-semibold text-neutral-500 underline-offset-2 transition hover:text-accent hover:underline"
+              >
+                <Star size={12} aria-hidden="true" className="mr-1 inline align-[-2px]" />
+                Featured
+              </a>
+              {!authLoading && !user && (
+                <Link
+                  href="/auth"
+                  className="whitespace-nowrap font-semibold text-neutral-500 underline-offset-2 transition hover:text-accent hover:underline"
+                >
+                  <LogIn size={12} aria-hidden="true" className="mr-1 inline align-[-2px]" />
+                  Sign in to save your place
+                </Link>
+              )}
+            </div>
           )}
         </div>
 
-        <div className="min-w-0 w-full shrink-0 border-t border-accent/10 pt-3 lg:w-72 lg:border-l lg:border-accent/10 lg:border-t-0 lg:pl-5 lg:pt-0">
+        <div className="min-w-0 w-full shrink-0 border-t border-accent/10 pt-4 xl:w-72 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
           {rightRail}
         </div>
       </div>
