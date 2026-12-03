@@ -1,10 +1,15 @@
-const CACHE_NAME = "lumbo-app-v9";
+const CACHE_NAME = "lumbo-app-v10";
 const SHELL_CACHE = `${CACHE_NAME}-offline`;
 const OFFLINE_URL = "/library?tab=downloads";
 const AUDIO_CACHE = "lumbo-audio-cache-v1";
 const MAX_AUDIO_ENTRIES = 30;
 const MAX_APP_ENTRIES = 120;
 const OFFLINE_HEADER = "x-luumbo-download";
+// A navigation that is neither answered nor rejected (WiFi connected, no
+// internet) used to hold the launch behind Chrome's progress bar until the
+// browser's own TCP timeout. Cap the wait and paint the prepared shell.
+const NAVIGATION_TIMEOUT_MS = 12_000;
+let offlineUntil = 0;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(prepareOfflineShell().then(() => self.skipWaiting()));
@@ -172,13 +177,30 @@ const isBrowserOffline = () =>
 // of reaching the Downloads tab. When the browser already knows it is offline
 // we skip the network entirely and paint the prepared shell, so launch does
 // not sit on a request that cannot succeed.
+//
+// A dead connection is not the same as a known-offline one: `navigator.onLine`
+// stays true on WiFi with no internet, and fetch can hang for a minute before
+// rejecting. Abort after a bounded wait, then serve the prepared shell. The
+// short `offlineUntil` window stops the redirect target from starting a second
+// stalled request before the worker has answered it from Cache Storage.
 const fromStartup = async (request) => {
   if (isBrowserOffline()) return offlineNavigation(request);
+  if (Date.now() < offlineUntil) return offlineNavigation(request);
+
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller
+    ? setTimeout(() => controller.abort(), NAVIGATION_TIMEOUT_MS)
+    : null;
 
   try {
-    return await fetch(request);
+    const response = await fetch(request, controller ? { signal: controller.signal } : undefined);
+    offlineUntil = 0;
+    return response;
   } catch {
+    offlineUntil = Date.now() + NAVIGATION_TIMEOUT_MS;
     return offlineNavigation(request);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 };
 

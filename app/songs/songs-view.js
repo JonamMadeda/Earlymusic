@@ -10,6 +10,7 @@ import { PageSkeleton } from "../components/Skeleton";
 import SongAvatar from "../components/SongAvatar";
 import { prefetchSongAudio } from "@/lib/prefetchAudio";
 import { getNewestSongs } from "@/lib/newSongs";
+import { writeCachedSongs } from "@/lib/catalogueCache";
 import { groupSongs } from "@/lib/songGrouping";
 import ReportSongDialog from "../components/ReportSongDialog";
 import SongRightsDialog from "../components/SongRightsDialog";
@@ -856,26 +857,44 @@ export default function SongsView() {
 
   useEffect(() => {
     let cancelled = false;
-    const fetchSongs = async () => {
+    let retryTimer = null;
+    const fetchSongs = async (attempt) => {
       try {
-        setIsLoading(true);
-
-        const data = await apiFetch("/api/data/songs?order=title&ascending=true");
-
-        if (!cancelled && data) {
-          setAllSongs(data);
+        if (attempt === 0) {
+          setIsLoading(true);
+          setLoadError(false);
         }
+
+        const data = await apiFetch("/api/data/songs?order=title&ascending=true", {
+          timeoutMs: 10_000,
+        });
+
+        if (cancelled) return;
+        if (Array.isArray(data)) {
+          setAllSongs(data);
+          writeCachedSongs(data);
+        }
+        setLoadError(false);
+        setIsLoading(false);
       } catch (error) {
+        if (cancelled) return;
+        // Mirror the home feed: show the recoverable state, then retry once
+        // quietly so a transient launch failure does not need a refresh.
         console.error("Error:", error);
-        if (!cancelled) setLoadError(true);
-      } finally {
-        if (!cancelled) setIsLoading(false);
+        setLoadError(true);
+        setIsLoading(false);
+        if (attempt === 0 && (typeof navigator === "undefined" || navigator.onLine)) {
+          retryTimer = setTimeout(() => {
+            void fetchSongs(1);
+          }, 1200);
+        }
       }
     };
 
-    fetchSongs();
+    void fetchSongs(0);
     return () => {
       cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
     };
   }, [setAllSongs, setIsLoading, loadAttempt]);
 
@@ -1247,7 +1266,7 @@ export default function SongsView() {
               Songs
             </h1>
             <p className="mt-1 text-xs leading-5 font-medium text-neutral-500 sm:text-sm">
-              {isLoading ? (
+              {isLoading && (allSongs?.length ?? 0) === 0 ? (
                 <span className="inline-flex items-center gap-1.5 text-neutral-400">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
                   Loading library…
@@ -1475,7 +1494,7 @@ export default function SongsView() {
 
       {/* Song List + Alphabet Jump */}
       <div className="relative">
-        {isLoading ? (
+        {isLoading && (allSongs?.length ?? 0) === 0 ? (
           <PageSkeleton />
         ) : songGroups.length > 0 ? (
           <div ref={listRowRef} className="flex gap-1.5 sm:gap-4">

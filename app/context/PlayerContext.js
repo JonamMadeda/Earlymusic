@@ -7,6 +7,7 @@ import {
   queuePlayEvent,
   startPlayEventSync,
 } from "@/lib/playEventQueue";
+import { readCachedSongs } from "@/lib/catalogueCache";
 
 
 const PlayerContext = createContext();
@@ -77,6 +78,18 @@ export const PlayerProvider = ({ children }) => {
       } catch {
         localStorage.removeItem(RECENT_KEY);
       }
+    }, 0);
+    return () => clearTimeout(timeout);
+  }, []);
+
+  // Paint the library from the last successful catalogue fetch before the
+  // network answers. The live response always replaces it, so this only
+  // removes the blank/skeleton wait on a slow or briefly dead connection.
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      const cached = readCachedSongs();
+      if (cached.length === 0) return;
+      setAllSongs((current) => (current.length > 0 ? current : cached));
     }, 0);
     return () => clearTimeout(timeout);
   }, []);

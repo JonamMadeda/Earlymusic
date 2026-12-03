@@ -7,7 +7,7 @@ const offlineUrl = `${origin}/library?tab=downloads`;
 const source = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
 const absolute = (request: any) => new URL(typeof request === "string" ? request : request.url, origin).href;
 
-function worker() {
+function worker(options: { setTimeout?: typeof setTimeout; clearTimeout?: typeof clearTimeout } = {}) {
   const buckets = new Map<string, Map<string, Response>>();
   const caches = {
     keys: async () => [...buckets.keys()],
@@ -23,7 +23,7 @@ function worker() {
       };
     },
   };
-  const fetch = vi.fn(async (request: any) => {
+  const fetch = vi.fn(async (request: any, _init?: any) => {
     const url = absolute(request);
     if (url === offlineUrl) return new Response('<link rel="stylesheet" href="/_next/static/site.css"><script src="/_next/static/app.js"></script><a href="/api/auth/me">not an asset</a>', { headers: { "Content-Type": "text/html" } });
     if (url.endsWith("site.css")) return new Response('@font-face{src:url("./media/font.woff2")}', { headers: { "Content-Type": "text/css" } });
@@ -37,7 +37,17 @@ function worker() {
     clients: { claim: vi.fn() },
     addEventListener: (name: string, callback: any) => handlers.set(name, callback),
   };
-  runInNewContext(source, { self, caches, fetch, URL, Response, Set });
+  runInNewContext(source, {
+    self,
+    caches,
+    fetch,
+    URL,
+    Response,
+    Set,
+    AbortController,
+    setTimeout: options.setTimeout ?? setTimeout,
+    clearTimeout: options.clearTimeout ?? clearTimeout,
+  });
   const lifecycle = async (name: string, data?: string) => {
     let work: Promise<any> | undefined;
     handlers.get(name)!({ data, waitUntil: (promise: Promise<any>) => { work = promise; } });
@@ -131,6 +141,38 @@ describe("offline application shell", () => {
     w.fetch.mockImplementation(async () => html("build 2"));
 
     expect(await (await w.request("/", {}, "navigate"))?.text()).toBe("build 2");
+  });
+
+  it("falls back to the prepared shell when a live navigation stalls", async () => {
+    const timers: (() => void)[] = [];
+    const w = worker({
+      setTimeout: ((callback: () => void) => {
+        timers.push(callback);
+        return timers.length;
+      }) as unknown as typeof setTimeout,
+      clearTimeout: (() => {}) as typeof clearTimeout,
+    });
+    await w.lifecycle("install");
+
+    w.fetch.mockImplementation((_request: any, init: any) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+      })
+    );
+
+    const pending = w.request("/", {}, "navigate");
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(timers.length).toBeGreaterThan(0);
+    timers[0]();
+
+    const response = await pending;
+    expect(response?.status).toBe(302);
+    expect(response?.headers.get("location")).toBe(offlineUrl);
+
+    // The redirect target must come from Cache Storage, not a second stall.
+    w.fetch.mockClear();
+    expect((await w.request("/library?tab=downloads", {}, "navigate"))?.status).toBe(200);
+    expect(w.fetch).not.toHaveBeenCalled();
   });
 
   it("skips the network and opens Downloads immediately when the browser is offline", async () => {

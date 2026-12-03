@@ -60,20 +60,33 @@ const clearPrivateClientData = async () => {
 
 // Same-origin cookies are sent automatically; 401s from auth endpoints are
 // handled by those screens themselves and must not tear down a session.
+// A bootstrap request that never settles used to keep every page behind
+// `authLoading`, so it gets the same timeout as the data client.
+const AUTH_FETCH_TIMEOUT_MS = 12_000;
+
 const apiFetch = (url, opts = {}, isCurrent = () => true) => {
   const headers = { ...opts.headers };
   if (opts.body && typeof opts.body === "string" && !headers["Content-Type"]) {
     headers["Content-Type"] = "application/json";
   }
-  return fetch(url, { ...opts, headers, credentials: "same-origin" }).then(
-    (res) => {
-      const quiet = url.startsWith("/api/auth/me") || url.startsWith("/api/auth/login");
-      if (res.status === 401 && typeof window !== "undefined" && !quiet && isCurrent()) {
-        window.dispatchEvent(new CustomEvent("auth:unauthorized"));
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AUTH_FETCH_TIMEOUT_MS);
+  return fetch(url, {
+    ...opts,
+    headers,
+    credentials: "same-origin",
+    signal: controller.signal,
+  })
+    .then(
+      (res) => {
+        const quiet = url.startsWith("/api/auth/me") || url.startsWith("/api/auth/login");
+        if (res.status === 401 && typeof window !== "undefined" && !quiet && isCurrent()) {
+          window.dispatchEvent(new CustomEvent("auth:unauthorized"));
+        }
+        return res;
       }
-      return res;
-    }
-  );
+    )
+    .finally(() => clearTimeout(timer));
 };
 
 const postAuthEvent = (type) => {

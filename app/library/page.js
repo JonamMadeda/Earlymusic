@@ -9,6 +9,7 @@ import { usePlayer } from "../context/PlayerContext";
 import { useAuth } from "../context/AuthContext";
 import { apiFetch } from "@/lib/apiFetch";
 import { getNewSongIds } from "@/lib/newSongs";
+import { writeCachedSongs } from "@/lib/catalogueCache";
 import { useOnlineStatus } from "@/lib/useOnlineStatus";
 import {
   Disc,
@@ -350,6 +351,7 @@ function LibraryContent() {
         const data = await apiFetch("/api/data/songs?order=title&ascending=true");
         if (data) {
           setAllSongs(data);
+          writeCachedSongs(data);
         }
       } catch (error) {
         console.error("Unable to load songs:", error);

@@ -27,6 +27,7 @@ import LazySection from "./components/LazySection";
 import HomeHero from "./components/HomeHero";
 import { prefetchSongAudio } from "@/lib/prefetchAudio";
 import { getNewestSongs } from "@/lib/newSongs";
+import { writeCachedSongs } from "@/lib/catalogueCache";
 import { formatTime, toSeconds, homepageLengthLabel } from "@/lib/timeFormat";
 
 const mulberry32 = (seed) => {
@@ -543,10 +544,19 @@ export default function Home() {
   const [activeFilter, setActiveFilter] = useState("all");
   const [scrollY, setScrollY] = useState(0);
   const routerRef = useRef(router);
-  routerRef.current = router;
   const activeFilterRef = useRef(activeFilter);
-  activeFilterRef.current = activeFilter;
   const skipNextFilterWrite = useRef(false);
+
+  // Keep the refs current after render rather than writing them during it.
+  // The URL effect below is declared later, so these run first and
+  // `syncFromUrl` still compares against the latest filter.
+  useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
+
+  useEffect(() => {
+    activeFilterRef.current = activeFilter;
+  }, [activeFilter]);
 
   const applyUrlFilter = useCallback((nextFilter) => {
     setActiveFilter((current) => (current === nextFilter ? current : nextFilter));
@@ -654,23 +664,43 @@ export default function Home() {
 
   useEffect(() => {
     let cancelled = false;
-    const fetchSongs = async () => {
-      setIsLoading(true);
-      setLoadError(false);
+    let retryTimer = null;
+    const fetchSongs = async (attempt) => {
+      if (attempt === 0) {
+        setIsLoading(true);
+        setLoadError(false);
+      }
       try {
-        const data = await apiFetch("/api/data/songs?order=title&ascending=true");
-        if (!cancelled && data) setAllSongs(data);
-      } catch (error) {
-        if (!cancelled) {
-          console.error("Error:", error);
-          setLoadError(true);
+        const data = await apiFetch("/api/data/songs?order=title&ascending=true", {
+          timeoutMs: 10_000,
+        });
+        if (cancelled) return;
+        if (Array.isArray(data)) {
+          setAllSongs(data);
+          writeCachedSongs(data);
         }
-      } finally {
-        if (!cancelled) setIsLoading(false);
+        setLoadError(false);
+        setIsLoading(false);
+      } catch (error) {
+        if (cancelled) return;
+        // Show the recoverable state immediately, then make one quiet attempt
+        // in the background: a dropped first request is common on a mobile
+        // launch and used to need a whole app refresh to recover.
+        console.error("Error:", error);
+        setLoadError(true);
+        setIsLoading(false);
+        if (attempt === 0 && (typeof navigator === "undefined" || navigator.onLine)) {
+          retryTimer = setTimeout(() => {
+            void fetchSongs(1);
+          }, 1200);
+        }
       }
     };
-    void fetchSongs();
-    return () => { cancelled = true; };
+    void fetchSongs(0);
+    return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [setAllSongs, setIsLoading, loadAttempt]);
 
   const sortedSongs = useMemo(() => {
@@ -687,8 +717,9 @@ export default function Home() {
     const marker = endOfFeedRef.current;
     const scroller = document.getElementById("app-scroll");
     if (!marker || !scroller || typeof IntersectionObserver === "undefined") {
-      setEndOfFeedVisible(false);
-      return;
+      // Deferred: a synchronous setState in an effect cascades a render.
+      const timeout = setTimeout(() => setEndOfFeedVisible(false), 0);
+      return () => clearTimeout(timeout);
     }
     const observer = new IntersectionObserver(
       ([entry]) => setEndOfFeedVisible(Boolean(entry?.isIntersecting)),
@@ -799,11 +830,11 @@ export default function Home() {
           featuredSongs={featuredSongs}
           standoutSong={standoutSong}
           onShuffleAll={shuffleAll}
-          isLoading={isLoading}
+          isLoading={isLoading && sortedSongs.length === 0}
         />
 
         {/* --- MAIN CONTENT SECTIONS --- */}
-        {isLoading ? (
+        {isLoading && sortedSongs.length === 0 ? (
           <PageSkeleton letterGroups={3} />
         ) : (
           <div className="space-y-8 md:space-y-10">

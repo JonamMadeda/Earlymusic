@@ -170,6 +170,11 @@ function harness(songs: Song[], tab = "top", search: Record<string, string> | nu
       snoozeLibraryNudge: vi.fn(),
     },
     "@/lib/apiFetch": { apiFetch },
+    "@/lib/catalogueCache": {
+      readCachedSongs: () => [],
+      writeCachedSongs: () => {},
+      clearCachedSongs: () => {},
+    },
     "@/lib/audioUrl": { getAudioPublicUrl: vi.fn() },
     "@/lib/audioHealth": { summarizeHealth: () => ({}), verifyAudioUrl: vi.fn() },
     "@/lib/prefetchAudio": { prefetchSongAudio: vi.fn() },

@@ -60,10 +60,12 @@ The shell draws the splash **unscaled and centred** (`ImageView.ScaleType.CENTER
 
 Two loaders used to sit between the splash and the app, and both are gone:
 
-- **Chrome's page-load bar.** While the launch document is in flight, Chrome draws its own progress bar on top of the splash. `androidbrowserhelper` has no switch for it, so the only lever is load time. `fromStartup` in `public/sw.js` is network-first: an online launch gets the deployed document, so the shell can never be an older build whose chunks have been trimmed. When the browser reports it is offline, the worker skips the network entirely and paints the prepared **Downloads** shell, which loads from Cache Storage immediately.
+- **Chrome's page-load bar.** While the launch document is in flight, Chrome draws its own progress bar on top of the splash. `androidbrowserhelper` has no switch for it, so the only lever is load time. `fromStartup` in `public/sw.js` is network-first: an online launch gets the deployed document, so the shell can never be an older build whose chunks have been trimmed. When the browser reports it is offline, the worker skips the network entirely and paints the prepared **Downloads** shell, which loads from Cache Storage immediately. A connection that claims to be online but never answers is aborted after 12 seconds and falls back to the same shell, so dead WiFi cannot hold the launch behind the progress bar indefinitely.
 - **The app's own curtain.** `GlobalLoader` covered the screen with a grey wash and three bouncing dots until `/api/auth/me` returned. It is deleted: the pages already gate on `authLoading` and render `PageSkeleton`, so the session now resolves behind real content instead of hiding it.
 
 The bar can still appear on the very first launch after a deploy, before anything is cached. Offline, any navigation that is not the Downloads shell redirects there rather than hydrating a page whose data requests cannot succeed.
+
+The public catalogue is kept on the device after each successful load (`lib/catalogueCache.js`). The home feed and songs page paint from that copy immediately and replace it when the live request settles, so a slow first request no longer leaves the skeleton up until a refresh. Data requests also abort after a bounded wait, and the catalogue retries once quietly after showing its recoverable error state.
 
 Build a signed release with the keystore that lives **outside** the repo (`~/keystores/luumbo-release.keystore`, ignored by `*.keystore`):
 
