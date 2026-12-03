@@ -7,7 +7,7 @@ const offlineUrl = `${origin}/library?tab=downloads`;
 const source = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
 const absolute = (request: any) => new URL(typeof request === "string" ? request : request.url, origin).href;
 
-function worker(options: { setTimeout?: typeof setTimeout; clearTimeout?: typeof clearTimeout } = {}) {
+function worker(options: { setTimeout?: typeof setTimeout; clearTimeout?: typeof clearTimeout; registration?: unknown } = {}) {
   const buckets = new Map<string, Map<string, Response>>();
   const caches = {
     keys: async () => [...buckets.keys()],
@@ -33,6 +33,7 @@ function worker(options: { setTimeout?: typeof setTimeout; clearTimeout?: typeof
   const self = {
     location: { origin },
     navigator: { onLine: true },
+    registration: options.registration,
     skipWaiting: vi.fn(),
     clients: { claim: vi.fn() },
     addEventListener: (name: string, callback: any) => handlers.set(name, callback),
@@ -76,6 +77,16 @@ describe("offline application shell", () => {
     w.offline();
     expect((await w.request("/library?tab=downloads", {}, "navigate"))?.status).toBe(200);
     expect(await (await w.request("/_next/static/app.js"))?.text()).toBe("asset");
+  });
+
+  it("waits for the app before replacing a running worker", async () => {
+    // A deploy must not take over while a song is playing. The page promotes
+    // this worker only when it is hidden and idle.
+    const w = worker({ registration: { active: { state: "activated" } } });
+    await w.lifecycle("install");
+    expect(w.self.skipWaiting).not.toHaveBeenCalled();
+    w.offline();
+    expect((await w.request("/library?tab=downloads", {}, "navigate"))?.status).toBe(200);
   });
 
   it("ignores url() tokens inside CSS data URIs", async () => {

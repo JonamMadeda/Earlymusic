@@ -1,12 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import { getPlaybackSnapshot, subscribePlayback } from "@/app/context/playbackStatus";
 
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
-
-const activateWaiting = (reg) => {
-  reg.waiting?.postMessage("SKIP_WAITING");
-};
 
 export default function SWRegister() {
   useEffect(() => {
@@ -20,9 +17,47 @@ export default function SWRegister() {
     // forget this one, and each mount deleted the new worker's caches including
     // the offline downloads, while the download list in localStorage survived.
 
-    let refreshing = false;
+    // A first install claims this page without replacing a previous worker.
+    // Reloading then is a pointless flash; only an upgrade has to move the page
+    // onto the new build.
+    let controllerSeen = !!navigator.serviceWorker.controller;
     let regRef = null;
     let intervalId = null;
+    let pendingWorker = null;
+    let reloadPending = false;
+    let reloading = false;
+
+    const isPlaying = () => getPlaybackSnapshot().isPlaying === true;
+
+    // A deploy must never cut a song off. Promoting the waiting worker also
+    // retires the old caches, so it only happens while the app is in the
+    // background and nothing is playing. The reload then happens out of sight;
+    // if the listener never backgrounds the app, the update waits for the next
+    // launch, which is the browser's normal behaviour for a waiting worker.
+    const activateIfIdle = () => {
+      if (!pendingWorker || isPlaying()) return;
+      if (document.visibilityState !== "hidden") return;
+      const worker = pendingWorker;
+      pendingWorker = null;
+      worker.postMessage("SKIP_WAITING");
+    };
+
+    // A controller change can also be triggered by another tab promoting the
+    // update. Never reload a visible page or one that is still playing; wait
+    // until the app is in the background and the audio has stopped.
+    const reloadIfSafe = () => {
+      if (!reloadPending || reloading) return;
+      if (!navigator.onLine) return;
+      if (isPlaying() || document.visibilityState !== "hidden") return;
+      reloading = true;
+      window.location.reload();
+    };
+
+    const noteWaitingWorker = (registration) => {
+      if (!registration?.waiting || !navigator.serviceWorker.controller) return;
+      pendingWorker = registration.waiting;
+      activateIfIdle();
+    };
 
     // Next's client-side navigations need an RSC response, which cannot be
     // fetched offline. Without this, tapping a normal <Link> such as Account →
@@ -72,39 +107,55 @@ export default function SWRegister() {
     };
     document.addEventListener("click", onOfflineLinkClick, true);
 
-    // Once the new worker takes control, reload once into the new version.
+    // Once the new worker takes control, move to the new build — but only away
+    // from a song and out of sight. The first claim is not an upgrade.
     const onControllerChange = () => {
-      if (refreshing) return;
-      refreshing = true;
-      window.location.reload();
+      if (!controllerSeen) {
+        controllerSeen = true;
+        return;
+      }
+      reloadPending = true;
+      reloadIfSafe();
     };
     navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
+
+    const unsubscribePlayback = subscribePlayback(() => {
+      activateIfIdle();
+      reloadIfSafe();
+    });
 
     const checkForUpdates = () => {
       if (regRef) regRef.update().catch(() => {});
     };
-    const checkOnVisible = () => {
+    const onVisibilityChange = () => {
       if (document.visibilityState === "visible") checkForUpdates();
+      else {
+        // Backgrounding is the safe moment to promote an update. When audio is
+        // still playing, this waits for the pause instead.
+        activateIfIdle();
+        reloadIfSafe();
+      }
     };
-    document.addEventListener("visibilitychange", checkOnVisible);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    // An offline pause can leave the reload waiting; retry when the connection
+    // returns so the update does not stay pending for the rest of the session.
+    const onOnline = () => reloadIfSafe();
+    window.addEventListener("online", onOnline);
 
     navigator.serviceWorker.register("/sw.js").then((reg) => {
       regRef = reg;
 
-      // An update finished downloading while the app was closed — activate now.
-      if (reg.waiting && navigator.serviceWorker.controller) {
-        activateWaiting(reg);
-      }
+      // An update finished downloading while the app was closed — note it now
+      // and promote it at the next idle, hidden moment.
+      noteWaitingWorker(reg);
 
       reg.addEventListener("updatefound", () => {
         const newWorker = reg.installing;
         if (!newWorker) return;
 
         newWorker.addEventListener("statechange", () => {
-          // New version downloaded — activate immediately (auto-update).
-          if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-            activateWaiting(reg);
-          }
+          if (newWorker.state === "installed") noteWaitingWorker(reg);
         });
       });
 
@@ -114,8 +165,10 @@ export default function SWRegister() {
 
     return () => {
       navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
-      document.removeEventListener("visibilitychange", checkOnVisible);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       document.removeEventListener("click", onOfflineLinkClick, true);
+      window.removeEventListener("online", onOnline);
+      unsubscribePlayback();
       if (intervalId) clearInterval(intervalId);
     };
   }, []);

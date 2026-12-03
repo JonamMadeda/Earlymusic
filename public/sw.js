@@ -1,4 +1,4 @@
-const CACHE_NAME = "lumbo-app-v11";
+const CACHE_NAME = "lumbo-app-v12";
 const SHELL_CACHE = `${CACHE_NAME}-offline`;
 const OFFLINE_URL = "/library?tab=downloads";
 const AUDIO_CACHE = "lumbo-audio-cache-v1";
@@ -12,7 +12,15 @@ const NAVIGATION_TIMEOUT_MS = 12_000;
 let offlineUntil = 0;
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(prepareOfflineShell().then(() => self.skipWaiting()));
+  event.waitUntil(
+    prepareOfflineShell().then(() => {
+      // A first install has no previous worker, so taking over immediately only
+      // means the current page gets offline support. During an update, wait for
+      // the app to send SKIP_WAITING while it is hidden and not playing, so a
+      // deploy can never cut a song off mid-listen.
+      if (!self.registration?.active) self.skipWaiting();
+    })
+  );
 });
 
 // `src`/`href` attributes and CSS `url(...)` values are scanned from the
