@@ -24,6 +24,54 @@ export default function SWRegister() {
     let regRef = null;
     let intervalId = null;
 
+    // Next's client-side navigations need an RSC response, which cannot be
+    // fetched offline. Without this, tapping a normal <Link> such as Account →
+    // Manage downloads leaves the app on a loading screen. A real navigation
+    // lets the worker answer with its prepared Downloads shell instead.
+    const onOfflineLinkClick = (event) => {
+      if (navigator.onLine) return;
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const target = event.target;
+      const anchor = target instanceof Element ? target.closest("a[href]") : null;
+      if (!anchor || anchor.hasAttribute("download")) return;
+      if (anchor.target && anchor.target !== "_self") return;
+
+      let url;
+      try {
+        url = new URL(anchor.href, window.location.href);
+      } catch {
+        return;
+      }
+      if (url.origin !== window.location.origin) return;
+      if (url.protocol !== "http:" && url.protocol !== "https:") return;
+
+      const sameDocument =
+        url.pathname === window.location.pathname && url.search === window.location.search;
+      if (sameDocument) {
+        // In-page section links still work; a link to the current page would
+        // otherwise start an RSC request that can only fail.
+        if (url.hash && url.hash !== window.location.hash) return;
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      window.location.assign(url.href);
+    };
+    document.addEventListener("click", onOfflineLinkClick, true);
+
     // Once the new worker takes control, reload once into the new version.
     const onControllerChange = () => {
       if (refreshing) return;
@@ -67,6 +115,7 @@ export default function SWRegister() {
     return () => {
       navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
       document.removeEventListener("visibilitychange", checkOnVisible);
+      document.removeEventListener("click", onOfflineLinkClick, true);
       if (intervalId) clearInterval(intervalId);
     };
   }, []);

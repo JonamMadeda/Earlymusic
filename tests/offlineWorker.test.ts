@@ -32,6 +32,7 @@ function worker() {
   const handlers = new Map<string, (event: any) => void>();
   const self = {
     location: { origin },
+    navigator: { onLine: true },
     skipWaiting: vi.fn(),
     clients: { claim: vi.fn() },
     addEventListener: (name: string, callback: any) => handlers.set(name, callback),
@@ -119,24 +120,34 @@ describe("offline application shell", () => {
     expect(await (await w.request("/audio/saved"))?.text()).toBe("audio");
   });
 
-  it("paints a repeat launch from cache and refreshes it behind the response", async () => {
-    // The Android shell holds its splash until this response paints, so
-    // waiting on the network here is what makes Chrome's page-load bar show on
-    // every launch. Serving the cached document must not skip the refresh.
+  it("serves the live document instead of an older cached build", async () => {
+    // A cached navigation document may belong to a build whose chunks have
+    // since been trimmed. Online launches must hit the network so the page and
+    // its script hrefs always match the deployed build.
     const appCache = source.match(/const CACHE_NAME = "([^"]+)"/)![1];
     const w = worker();
     const html = (body: string) => new Response(body, { headers: { "Content-Type": "text/html" } });
     await (await w.caches.open(appCache)).put(`${origin}/`, html("build 1"));
+    w.fetch.mockImplementation(async () => html("build 2"));
 
-    let release: (response: Response) => void = () => {};
-    w.fetch.mockImplementation(() => new Promise<Response>((resolve) => { release = resolve; }));
+    expect(await (await w.request("/", {}, "navigate"))?.text()).toBe("build 2");
+  });
 
-    expect(await (await w.request("/", {}, "navigate"))?.text()).toBe("build 1");
-    expect(w.fetch).toHaveBeenCalledOnce();
+  it("skips the network and opens Downloads immediately when the browser is offline", async () => {
+    // An offline launch must not try to hydrate the cached home page: its API
+    // calls all fail and the listener never reaches their downloaded songs.
+    const w = worker();
+    const html = (body: string) => new Response(body, { headers: { "Content-Type": "text/html" } });
+    await w.lifecycle("install");
+    await (await w.caches.open(source.match(/const CACHE_NAME = "([^"]+)"/)![1]))
+      .put(`${origin}/`, html("old home"));
+    w.fetch.mockClear();
+    w.self.navigator.onLine = false;
 
-    release(html("build 2"));
-    await new Promise((resolve) => setImmediate(resolve));
-    expect(await (await (await w.caches.open(appCache)).match(`${origin}/`))?.text()).toBe("build 2");
+    const response = await w.request("/", {}, "navigate");
+    expect(response?.status).toBe(302);
+    expect(response?.headers.get("location")).toBe(offlineUrl);
+    expect(w.fetch).not.toHaveBeenCalled();
   });
 
   it("clears private bytes but not the offline application on sign-out", async () => {

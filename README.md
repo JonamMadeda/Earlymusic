@@ -60,10 +60,10 @@ The shell draws the splash **unscaled and centred** (`ImageView.ScaleType.CENTER
 
 Two loaders used to sit between the splash and the app, and both are gone:
 
-- **Chrome's page-load bar.** While the launch document is in flight, Chrome draws its own progress bar on top of the splash. `androidbrowserhelper` has no switch for it, so the only lever is load time: `fromStartup` in `public/sw.js` answers a repeat navigation from Cache Storage immediately and refreshes the entry behind the response. Navigations were strictly network-first before, so every launch waited on Vercel. This is safe because no page server-renders account data — the five server pages are the legal, accessibility, and share routes, and their `Vary` list carries no `Cookie`. Worst case the shell is one build old, and its chunks are in the same cache.
+- **Chrome's page-load bar.** While the launch document is in flight, Chrome draws its own progress bar on top of the splash. `androidbrowserhelper` has no switch for it, so the only lever is load time. `fromStartup` in `public/sw.js` is network-first: an online launch gets the deployed document, so the shell can never be an older build whose chunks have been trimmed. When the browser reports it is offline, the worker skips the network entirely and paints the prepared **Downloads** shell, which loads from Cache Storage immediately.
 - **The app's own curtain.** `GlobalLoader` covered the screen with a grey wash and three bouncing dots until `/api/auth/me` returned. It is deleted: the pages already gate on `authLoading` and render `PageSkeleton`, so the session now resolves behind real content instead of hiding it.
 
-The bar can still appear on the very first launch after a deploy, before anything is cached.
+The bar can still appear on the very first launch after a deploy, before anything is cached. Offline, any navigation that is not the Downloads shell redirects there rather than hydrating a page whose data requests cannot succeed.
 
 Build a signed release with the keystore that lives **outside** the repo (`~/keystores/luumbo-release.keystore`, ignored by `*.keystore`):
 
@@ -259,6 +259,7 @@ Sign out and back in after changing a role.
 
 - **Repeat has three states** — off, queue, one track (`repeatMode` in `app/context/PlayerContext.js`). Off really stops at the end of the queue instead of silently starting over; one track uses the audio element's native `loop`. Shuffle keeps a pass history so it does not replay the same few tracks, and starts a fresh pass only when repeat is on queue. The rules live in `lib/playbackQueue.js` and are covered by `tests/playbackQueue.test.ts`. Shuffle and repeat are independent — turning one on no longer turns the other off.
 - **Volume, mute, shuffle and repeat persist per device** in `localStorage` under `lumbo_player_settings`. They survive reloads and sign-out, because they describe the device, not the account.
+- **Opening the app restores the last track paused** at its saved position. The player bar is ready, but playback starts only when the listener presses Play — a launch never surprises them with audio.
 - **The full-screen player is a real modal.** The page behind it is `inert` and cannot scroll, Tab is trapped inside, focus returns to whatever opened it, and the button, Escape, hardware back and a downward swipe on the grabber all use one close path that pops the history entry exactly once.
 - **Keyboard shortcuts** (while the full-screen player is open): Space or `K` play/pause, `←`/`→` seek five seconds, `Shift+←`/`Shift+→` previous/next track, `M` mute, `Q` queue, `Esc` close. They are ignored while typing, and Space still activates a focused button.
 - **Scrubbing commits on release.** Dragging the seek bar no longer seeks on every input event, and a gesture cancelled by the OS clears the hold instead of freezing the clock for the rest of the track. The thin progress strip on the bar and mini card keeps a 16px hit area.

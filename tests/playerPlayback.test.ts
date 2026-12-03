@@ -244,7 +244,7 @@ afterEach(() => {
 });
 
 describe("Player same-source selections", () => {
-  it("resumes automatically when the saved position says audio was playing", async () => {
+  it("restores the saved song paused so the listener chooses when to play", async () => {
     storage.set("lumbo_playback_position", JSON.stringify({
       song: songs[0],
       position: 42,
@@ -252,8 +252,8 @@ describe("Player same-source selections", () => {
     }));
     await player.settle();
     await player.ready();
-    expect(player.audio.paused).toBe(false);
-    expect(player.audio.play).toHaveBeenCalled();
+    expect(player.audio.paused).toBe(true);
+    expect(player.audio.play).not.toHaveBeenCalled();
     expect(player.audio.currentTime).toBe(42);
   });
 
@@ -437,7 +437,7 @@ describe("Player output changes", () => {
 });
 
 describe("Player playback snapshots", () => {
-  it("records whether audio was running so a reload resumes only real playback", async () => {
+  it("records whether audio was running in the position snapshot", async () => {
     await player.settle();
     await player.ready();
     player.audio.currentTime = 40;

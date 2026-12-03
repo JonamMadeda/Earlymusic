@@ -83,7 +83,8 @@ export const PlayerProvider = ({ children }) => {
 
   // PlayerWrapper only mounts <Player> once activeSong is set, and it is
   // <Player> that seeks to the stored position — so a reload has to seed the
-  // song here first or resume never happens.
+  // song here first or the restored track never appears. Playback still waits
+  // for an explicit Play press; see the restore effect in Player.
   useEffect(() => {
     const timeout = setTimeout(() => {
       try {

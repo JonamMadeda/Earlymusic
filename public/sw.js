@@ -1,4 +1,4 @@
-const CACHE_NAME = "lumbo-app-v8";
+const CACHE_NAME = "lumbo-app-v9";
 const SHELL_CACHE = `${CACHE_NAME}-offline`;
 const OFFLINE_URL = "/library?tab=downloads";
 const AUDIO_CACHE = "lumbo-audio-cache-v1";
@@ -163,27 +163,23 @@ const trimAudioCache = async (cache) => {
   }
 };
 
-// The Android shell holds its splash screen until this response paints, so a
-// known document is served straight from cache and refreshed behind it. Every
-// page fetches its own data and the document's Vary list carries no Cookie, so
-// a cached shell is not another listener's account — at worst it is last
-// build's shell, whose chunks are still in the same cache.
+const isBrowserOffline = () =>
+  typeof self.navigator !== "undefined" && self.navigator.onLine === false;
+
+// Navigations are network-first. Serving a cached document first meant a
+// listener could be left on an older build whose chunks had already been
+// trimmed, and offline could hydrate a page whose API calls all fail instead
+// of reaching the Downloads tab. When the browser already knows it is offline
+// we skip the network entirely and paint the prepared shell, so launch does
+// not sit on a request that cannot succeed.
 const fromStartup = async (request) => {
-  const cache = await caches.open(CACHE_NAME);
-  const network = fetch(request)
-    .then((response) => {
-      if (response.ok) {
-        cache
-          .put(request, response.clone())
-          .then(() => trimAppCache(cache))
-          .catch(() => {});
-      }
-      return response;
-    })
-    .catch(() => null);
-  const cached = await cache.match(request);
-  if (cached) return cached;
-  return (await network) || offlineNavigation(request);
+  if (isBrowserOffline()) return offlineNavigation(request);
+
+  try {
+    return await fetch(request);
+  } catch {
+    return offlineNavigation(request);
+  }
 };
 
 const fromNetwork = async (request) => {
@@ -209,7 +205,7 @@ const fromNetwork = async (request) => {
 
 // Only the audio cache had a ceiling, so this one grew until the browser
 // evicted the whole origin — which also took the offline downloads with it.
-// Keys come back in insertion order, so the oldest cached page is what goes.
+// Keys come back in insertion order, so the oldest cached resource is what goes.
 const trimAppCache = async (cache) => {
   const keys = await cache.keys();
   const excess = keys.length - MAX_APP_ENTRIES;

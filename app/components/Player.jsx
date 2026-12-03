@@ -242,11 +242,11 @@ const Player = () => {
       const saved = JSON.parse(localStorage.getItem(PLAYBACK_POSITION_KEY) || "null");
       if (!saved?.song?.id || !saved.song.song_path || !(saved.position > 5)) return;
       resumePositionRef.current = { songId: saved.song.id, position: saved.position };
-      // Resuming the same listen after a reload is not a new play. Only resume
-      // automatically when the snapshot says audio was actually running; a
-      // deliberate pause must stay paused after a reload.
+      // Resuming the same listen after a reload is not a new play. Opening the
+      // app always restores paused, even when the snapshot says audio was
+      // running: the listener chooses when playback starts again.
       playSessionRef.current.recorded = playSessionRef.current.token;
-      skipWhilePausedRef.current = saved.playing !== true;
+      skipWhilePausedRef.current = true;
       restorePlayback(saved.song);
     } catch {
       localStorage.removeItem(PLAYBACK_POSITION_KEY);
