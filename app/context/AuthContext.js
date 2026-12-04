@@ -89,6 +89,61 @@ const apiFetch = (url, opts = {}, isCurrent = () => true) => {
     .finally(() => clearTimeout(timer));
 };
 
+// A single failed session check used to be enough to show "we couldn't verify
+// your session" or sign the listener out. Lookups can miss for a moment — a
+// tab resuming on a dead connection, a request that raced the cookie write, a
+// session row that is being extended — so ask again before believing it.
+// "no_session" is final: there is no cookie to re-check.
+const AUTH_CHECK_RETRY_DELAYS_MS = [250, 750];
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const authCheckReason = async (response) => {
+  try {
+    const body = await response.clone().json();
+    return typeof body?.reason === "string" ? body.reason : null;
+  } catch {
+    return null;
+  }
+};
+
+const fetchSession = async (isCurrent = () => true) => {
+  let lastError = null;
+  for (let attempt = 0; attempt <= AUTH_CHECK_RETRY_DELAYS_MS.length; attempt++) {
+    if (!isCurrent()) return null;
+    try {
+      const res = await apiFetch("/api/auth/me");
+      if (res.status === 401) {
+        const reason = await authCheckReason(res);
+        const worthRetrying = reason === "session_not_found";
+        if (worthRetrying && attempt < AUTH_CHECK_RETRY_DELAYS_MS.length) {
+          await wait(AUTH_CHECK_RETRY_DELAYS_MS[attempt]);
+          continue;
+        }
+        return res;
+      }
+      // 5xx: the cookie was not judged, so retry rather than sign out.
+      if (res.status >= 500 && attempt < AUTH_CHECK_RETRY_DELAYS_MS.length) {
+        await wait(AUTH_CHECK_RETRY_DELAYS_MS[attempt]);
+        continue;
+      }
+      return res;
+    } catch (error) {
+      lastError = error;
+      // A timeout is our own 12s abort; repeating it would keep the whole app
+      // behind `authLoading` for another 12s. Network errors are cheap to
+      // retry, but not while the browser already knows it is offline.
+      const aborted = error?.name === "AbortError";
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      if (aborted || offline || attempt >= AUTH_CHECK_RETRY_DELAYS_MS.length) {
+        throw error;
+      }
+      await wait(AUTH_CHECK_RETRY_DELAYS_MS[attempt]);
+    }
+  }
+  throw lastError;
+};
+
 const postAuthEvent = (type) => {
   try {
     const channel = new BroadcastChannel(AUTH_CHANNEL);
@@ -190,8 +245,8 @@ export const AuthProvider = ({ children }) => {
       } catch {}
 
       try {
-        const res = await apiFetch("/api/auth/me");
-        if (!isCurrent()) return;
+        const res = await fetchSession(isCurrent);
+        if (!res || !isCurrent()) return;
         if (res.status === 401) {
           await invalidateSession(false);
           return;
@@ -222,9 +277,10 @@ export const AuthProvider = ({ children }) => {
   const refreshUser = useCallback(async () => {
     if (authTransition.current !== null) return null;
     const generation = authGeneration.current;
+    const isCurrent = () => generation === authGeneration.current;
     try {
-      const res = await apiFetch("/api/auth/me");
-      if (generation !== authGeneration.current) return null;
+      const res = await fetchSession(isCurrent);
+      if (!res || !isCurrent()) return null;
       if (res.status === 401) {
         await invalidateSession(true);
         return null;
@@ -247,6 +303,23 @@ export const AuthProvider = ({ children }) => {
     window.addEventListener("online", revalidate);
     return () => window.removeEventListener("online", revalidate);
   }, [refreshUser]);
+
+  // A failed bootstrap leaves `signedIn` false, so the focus/visibility
+  // revalidation below never runs. Retry when the listener returns to the tab
+  // so the banner can clear itself instead of waiting for a manual refresh.
+  useEffect(() => {
+    if (!authError) return;
+    const retry = () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      void refreshUser();
+    };
+    window.addEventListener("focus", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.removeEventListener("focus", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [authError, refreshUser]);
 
   useEffect(() => {
     if (!userId) { setProfile(null); return; }

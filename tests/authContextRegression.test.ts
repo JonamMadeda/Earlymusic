@@ -10,7 +10,13 @@ const { AuthProvider } = loadAuthModule(new URL("../app/context/AuthContext.js",
 // exercise the actual pending-clear invalidation, not a spy.
 const A = { id: "a", email: "a@example.test" };
 const B = { id: "b", email: "b@example.test" };
-const reply = (body: any, status = 200) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
+const reply = (body: any, status = 200) => {
+  const res: any = { status, ok: status >= 200 && status < 300, json: async () => body };
+  // auth-check retries read the 401 reason from a clone, exactly as they
+  // would from a real Response.
+  res.clone = () => ({ ...res });
+  return res;
+};
 const privateKeys = ["lumbo_recently_played", "lumbo_has_played", "lumbo_playback_position", "lumbo_pending_play_events_v1", "lumbo_downloaded_songs"];
 const SESSION_MARKER = "lumbo_had_session";
 
@@ -75,6 +81,7 @@ beforeEach(() => {
 
 afterEach(() => {
   frame?.unmount();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -152,13 +159,18 @@ describe("confirmed auth invalidation", () => {
   });
 
   it("keeps downloads through an offline bootstrap and revalidates on reconnect", async () => {
+    vi.useFakeTimers();
     seedPrivate();
-    fetchMock.mockRejectedValueOnce(new Error("offline"));
-    await mount();
+    fetchMock.mockRejectedValue(new Error("offline"));
+    frame = new AuthHookHarness(AuthProvider);
+    frame.render();
+    await vi.advanceTimersByTimeAsync(1_500);
+    await frame.flush();
     expect(state().user).toBeNull();
     expect(state().loading).toBe(false);
     expect(storage.get("lumbo_downloaded_songs")).toBe("a");
     expect(cacheStorage.delete).not.toHaveBeenCalled();
+    fetchMock.mockImplementation(defaultFetch);
     windowTarget.dispatchEvent(new Event("online"));
     await frame.flush();
     expect(state().user).toEqual(A);
@@ -170,9 +182,12 @@ describe("confirmed auth invalidation", () => {
   it.each(["network", "server"])("preserves identity and private data on a %s refresh failure", async (failure) => {
     await mount();
     seedPrivate();
-    if (failure === "network") fetchMock.mockRejectedValueOnce(new Error("offline"));
-    else fetchMock.mockResolvedValueOnce(reply({}, 503));
-    expect(await state().refreshUser()).toBeNull();
+    vi.useFakeTimers();
+    if (failure === "network") fetchMock.mockImplementation(() => Promise.reject(new Error("offline")));
+    else fetchMock.mockImplementation(() => Promise.resolve(reply({}, 503)));
+    const refresh = state().refreshUser();
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(await refresh).toBeNull();
     await frame.flush();
     expect(state().user).toEqual(A);
     expect(state().isAdmin).toBe(true);
@@ -257,6 +272,108 @@ describe("confirmed auth invalidation", () => {
     expect(storage.has(snapshot.id)).toBe(false);
     expect(undoClearDownloads(snapshot)).toBe(false);
     expect(storage.has("lumbo_downloaded_songs")).toBe(false);
+  });
+});
+
+describe("transient session checks", () => {
+  const meCalls = () => fetchMock.mock.calls.filter(([url]) => url === "/api/auth/me").length;
+
+  const mountWithTimers = async () => {
+    frame = new AuthHookHarness(AuthProvider);
+    frame.render();
+    await vi.advanceTimersByTimeAsync(1_500);
+    await frame.flush();
+  };
+
+  it("retries a bootstrap lookup miss before clearing the account's data", async () => {
+    vi.useFakeTimers();
+    serverUser = A;
+    let calls = 0;
+    fetchMock.mockImplementation((url, options) => {
+      if (url === "/api/auth/me" && ++calls === 1) {
+        return Promise.resolve(
+          reply({ error: "Not authenticated.", reason: "session_not_found" }, 401)
+        );
+      }
+      return defaultFetch(url, options);
+    });
+    seedPrivate();
+    await mountWithTimers();
+    expect(state().user).toEqual(A);
+    expect(state().authError).toBeNull();
+    expect(state().sessionExpired).toBe(false);
+    expect(storage.get("lumbo_downloaded_songs")).toBe("a");
+    expect(cacheStorage.delete).not.toHaveBeenCalled();
+    expect(meCalls()).toBe(2);
+  });
+
+  it("retries a 5xx bootstrap instead of showing the verify banner", async () => {
+    vi.useFakeTimers();
+    serverUser = A;
+    fetchMock.mockResolvedValueOnce(reply({}, 503));
+    seedPrivate();
+    await mountWithTimers();
+    expect(state().user).toEqual(A);
+    expect(state().authError).toBeNull();
+    expect(storage.get("lumbo_downloaded_songs")).toBe("a");
+    expect(meCalls()).toBe(2);
+  });
+
+  it("keeps a signed-in listener through a transient lookup miss on refresh", async () => {
+    await mount();
+    seedPrivate();
+    const before = meCalls();
+    vi.useFakeTimers();
+    let calls = 0;
+    fetchMock.mockImplementation((url, options) => {
+      if (url === "/api/auth/me" && ++calls === 1) {
+        return Promise.resolve(
+          reply({ error: "Not authenticated.", reason: "session_not_found" }, 401)
+        );
+      }
+      return defaultFetch(url, options);
+    });
+    const refresh = state().refreshUser();
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(await refresh).toEqual(A);
+    await frame.flush();
+    expect(state().user).toEqual(A);
+    expect(state().sessionExpired).toBe(false);
+    expect(storage.get("lumbo_downloaded_songs")).toBe("a");
+    expect(cacheStorage.delete).not.toHaveBeenCalled();
+    expect(meCalls() - before).toBe(2);
+  });
+
+  it("treats a missing cookie as final instead of retrying an anonymous boot", async () => {
+    serverUser = null;
+    fetchMock.mockImplementation((url, options) =>
+      url === "/api/auth/me"
+        ? Promise.resolve(reply({ error: "Not authenticated.", reason: "no_session" }, 401))
+        : defaultFetch(url, options)
+    );
+    await mount();
+    expect(state().user).toBeNull();
+    expect(state().loading).toBe(false);
+    expect(meCalls()).toBe(1);
+  });
+
+  it("signs out only after repeated lookup misses", async () => {
+    vi.useFakeTimers();
+    serverUser = null;
+    fetchMock.mockImplementation((url, options) =>
+      url === "/api/auth/me"
+        ? Promise.resolve(
+            reply({ error: "Not authenticated.", reason: "session_not_found" }, 401)
+          )
+        : defaultFetch(url, options)
+    );
+    seedPrivate();
+    await mountWithTimers();
+    expect(state().user).toBeNull();
+    expect(state().sessionExpired).toBe(false);
+    expect(storage.has("lumbo_downloaded_songs")).toBe(false);
+    expect(cacheStorage.delete).toHaveBeenCalled();
+    expect(meCalls()).toBe(3);
   });
 });
 

@@ -177,7 +177,7 @@ Neon Auth hashes passwords with scrypt, which cannot be derived from the old bcr
 
 ### Sessions
 
-The browser holds the app's own `lumbo_session` cookie, whose value is Neon Auth's signed session value (`<token>.<hmac>`). Sessions are resolved by looking the token up in `neon_auth.session`, so a session can be revoked (or ended everywhere) by deleting its row. Sessions last 7 days and slide forward once they have been idle for a day.
+The browser holds the app's own `lumbo_session` cookie, whose value is Neon Auth's signed session value (`<token>.<hmac>`). Sessions are resolved by looking the token up in `neon_auth.session`, so a session can be revoked (or ended everywhere) by deleting its row. Sessions last 7 days and slide forward once they have been idle for a day. `/api/auth/me` tells a missing cookie (final) apart from a cookie whose row was not found (worth retrying), and the client retries a transient miss before clearing the account's data. The cookie is only rewritten when the session actually slid, so an older in-flight check cannot overwrite the value a newer sign-in stored.
 
 ### Password reset
 
