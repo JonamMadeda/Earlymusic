@@ -386,23 +386,28 @@ describe("Player rights entry", () => {
 });
 
 describe("Player output changes", () => {
-  it("syncs an OS pause and resumes when the output returns", async () => {
+  it("stays paused when the OS or another app takes the output", async () => {
     await player.settle();
     await player.ready();
     expect(player.hasButton("Pause")).toBe(true);
+    expect((navigator as any).mediaSession.playbackState).toBe("playing");
 
-    // The media element paused itself (headphone unplug / audio focus loss).
+    // The media element paused itself: another app started a video, or the
+    // headphones were unplugged. We must not grab the output back.
     await player.event("onPause");
     expect(player.hasButton("Play")).toBe(true);
     expect(player.audio.paused).toBe(true);
+    expect((navigator as any).mediaSession.playbackState).toBe("paused");
 
     player.audio.play.mockClear();
-    await player.wait(1600);
-    expect(player.audio.play).toHaveBeenCalled();
-    expect(player.audio.paused).toBe(false);
+    await player.wait(3000);
+    expect(player.audio.play).not.toHaveBeenCalled();
+    expect(player.audio.paused).toBe(true);
+    expect(player.hasButton("Play")).toBe(true);
 
     await player.event("onPlay");
     expect(player.hasButton("Pause")).toBe(true);
+    expect((navigator as any).mediaSession.playbackState).toBe("playing");
   });
 
   it("does not resume after a deliberate pause", async () => {
