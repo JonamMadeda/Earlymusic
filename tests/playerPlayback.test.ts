@@ -441,6 +441,75 @@ describe("Player output changes", () => {
   });
 });
 
+describe("Player play-retry reliability", () => {
+  it("retries a rejected play() and resumes the same song", async () => {
+    await player.settle();
+    await player.ready();
+    await player.click("Pause");
+
+    // A restart is refused once (stalled range request / brief focus fight).
+    player.audio.play.mockImplementationOnce(() => Promise.reject(new Error("Stream stalled")));
+    await player.click("Play");
+    // The refusal leaves the track in a retryable buffering state instead of
+    // silently showing a dead "Play" button or skipping the song.
+    expect(player.hasButton("Loading")).toBe(true);
+    expect(mocks.context.setActiveSong).not.toHaveBeenCalled();
+
+    // The refusal schedules a reload instead of leaving the player stopped.
+    player.audio.load.mockClear();
+    await player.wait(600);
+    expect(player.audio.load).toHaveBeenCalledTimes(1);
+    expect(mocks.context.setActiveSong).not.toHaveBeenCalled();
+
+    await player.event("onCanPlay");
+    expect(player.audio.paused).toBe(false);
+    expect(player.hasButton("Pause")).toBe(true);
+    expect(player.status).toBe("");
+  });
+
+  it("advances only after the play-retry budget is exhausted", async () => {
+    await player.settle();
+    await player.ready();
+    await player.click("Pause");
+
+    // Every restart fails, so the track gets its full budget before the queue
+    // is allowed to move on.
+    player.audio.play.mockImplementation(() => Promise.reject(new Error("Stream stalled")));
+    await player.click("Play");
+
+    // Three reload attempts, each still failing.
+    for (const delay of [600, 1000, 2000]) {
+      await player.wait(delay);
+      await player.event("onCanPlay");
+      expect(mocks.context.activeSong.id).toBe("a");
+    }
+    // The fourth failure exhausts the budget and the queue moves on.
+    await player.wait(1400);
+    expect(mocks.context.activeSong.id).toBe("b");
+  });
+
+  it("stays paused when the browser refuses playback instead of skipping", async () => {
+    await player.settle();
+    await player.ready();
+    await player.click("Pause");
+
+    // Another app holds the audio output (or autoplay policy says no).
+    player.audio.play.mockImplementationOnce(() => {
+      const error = new Error("blocked");
+      error.name = "NotAllowedError";
+      return Promise.reject(error);
+    });
+    await player.click("Play");
+    player.audio.play.mockClear();
+
+    await player.wait(3000);
+    expect(player.audio.play).not.toHaveBeenCalled();
+    expect(player.audio.paused).toBe(true);
+    expect(player.hasButton("Play")).toBe(true);
+    expect(mocks.context.setActiveSong).not.toHaveBeenCalled();
+  });
+});
+
 describe("Player playback snapshots", () => {
   it("records whether audio was running in the position snapshot", async () => {
     await player.settle();
@@ -613,17 +682,27 @@ describe("Player automatic error recovery", () => {
     expect(player.status).toBe("");
   });
 
-  it("advances after retry failure, unless explicitly stopped", async () => {
+  it("advances after several retry failures, unless explicitly stopped", async () => {
     await player.settle();
     await player.ready();
-    await player.error();
-    await player.wait(800);
+
+    // The track gets its full reload budget before the queue moves on.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await player.error();
+      await player.wait(800);
+      expect(player.audio.load).toHaveBeenCalledTimes(attempt + 1);
+      expect(mocks.context.activeSong.id).toBe("a");
+    }
     await player.error();
     await player.wait(1200);
     expect(mocks.context.activeSong.id).toBe("b");
+
     await player.ready();
-    await player.error();
-    await player.wait(800);
+    player.audio.load.mockClear();
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await player.error();
+      await player.wait(800);
+    }
     await player.error();
     await player.action("stop");
     await player.wait(1200);
@@ -753,8 +832,10 @@ describe("Player shuffle pass lifecycle", () => {
     mocks.context.repeatMode = "all";
     await player.settle();
     await player.ready();
-    await player.error();
-    await player.wait(800);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await player.error();
+      await player.wait(800);
+    }
     await player.error();
     await player.wait(1200);
     expect(mocks.context.activeSong.id).toBe("b");

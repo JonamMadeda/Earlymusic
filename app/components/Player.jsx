@@ -45,6 +45,14 @@ const REPEAT_LABELS = {
 };
 const SEEK_STEP = 5;
 const SWIPE_CLOSE_DISTANCE = 80;
+// A track gets this many reloads (and, separately, this many rejected
+// play() restarts) before the queue is allowed to move on. One attempt was
+// too few: a single stalled range request used to skip a perfectly good song.
+const MAX_AUTO_RETRIES = 3;
+const AUTO_ADVANCE_DELAY = 1200;
+// Backoff between attempts to restart a play() that was rejected.
+const PLAY_RETRY_DELAYS = [500, 1000, 2000];
+const PREV_DOUBLE_PRESS_WINDOW = 2000;
 
 const Player = () => {
   const audioRef = useRef(null);
@@ -143,6 +151,11 @@ const Player = () => {
   const publicUrlRef = useRef(null);
   const networkFallbackTriedRef = useRef(false);
   const errorCountRef = useRef(0);
+  // Consecutive rejected play() attempts for the current source. Kept apart
+  // from errorCountRef because onCanPlay resets that budget on every recovery,
+  // which would otherwise let a play() that never succeeds retry forever.
+  const playFailuresRef = useRef(0);
+  const handlePlayFailureRef = useRef(null);
   // Songs that failed since the last manual pick — auto-advance skips them so
   // one broken track can't trap playback in a retry loop.
   const failedSongIdsRef = useRef(new Set());
@@ -175,9 +188,6 @@ const Player = () => {
   const lastFocusedRef = useRef(null);
   const historyPushedRef = useRef(false);
   const swipeStartRef = useRef(null);
-  const MAX_AUTO_RETRIES = 1;
-  const AUTO_ADVANCE_DELAY = 1200;
-  const PREV_DOUBLE_PRESS_WINDOW = 2000;
 
   useEffect(() => {
     isPlayingRef.current = isPlaying;
@@ -326,6 +336,43 @@ const Player = () => {
     };
   }, [clearAutoAdvanceTimer]);
 
+  // One place starts playback. A rejected play() is retried through the same
+  // budget as media errors, so a stalled range request or a brief audio-focus
+  // fight cannot silently leave the player stopped mid-queue.
+  const attemptPlay = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const loadId = loadIdRef.current;
+    const promise = audio.play();
+    if (!promise || typeof promise.then !== "function") return;
+    promise
+      .then(() => {
+        if (loadId !== loadIdRef.current) return;
+        playFailuresRef.current = 0;
+        playRef.current = false;
+        setIsPlaying(true);
+        setIsBuffering(false);
+      })
+      .catch((error) => {
+        // A newer load owns the attempt now; an abort is that newer load.
+        if (loadId !== loadIdRef.current) return;
+        if (error?.name === "AbortError") return;
+        // The browser refused playback (autoplay policy, or another app holds
+        // the audio output). Stay paused rather than fight it or skip the queue.
+        if (error?.name === "NotAllowedError") {
+          playRef.current = false;
+          isPlayingRef.current = false;
+          setIsPlaying(false);
+          setIsBuffering(false);
+          return;
+        }
+        // A media error already scheduled its own recovery; don't double up.
+        if (errorCountRef.current > 0) return;
+        if (!playRef.current) return;
+        handlePlayFailureRef.current?.();
+      });
+  }, []);
+
   // The Player unmounts when the active song is cleared; leaving a stale
   // "playing" snapshot behind would make the hero claim a track that is gone.
   useEffect(() => {
@@ -379,6 +426,7 @@ const Player = () => {
     }
 
     errorCountRef.current = 0;
+    playFailuresRef.current = 0;
     networkFallbackTriedRef.current = false;
     publicUrlRef.current = null;
     setIsBuffering(false);
@@ -504,16 +552,11 @@ const Player = () => {
     if (!audioRef.current) return;
 
     if (isPlaying) {
-      const playPromise = audioRef.current.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(() => {
-          setIsPlaying(false);
-        });
-      }
+      attemptPlay();
     } else {
       audioRef.current.pause();
     }
-  }, [isPlaying]);
+  }, [isPlaying, attemptPlay]);
 
   useEffect(() => {
     if (!audioRef.current) return;
@@ -578,14 +621,14 @@ const Player = () => {
       lastAudioTimeRef.current = 0;
       if (audioRef.current && isPlayingRef.current) {
         recordPlay(song?.id);
-        audioRef.current.play().catch(() => setIsPlaying(false));
+        attemptPlay();
       }
       return;
     }
     skipWhilePausedRef.current = !isPlayingRef.current;
     queueTargetRef.current = { song: nextSong, songs };
     onSongSelect(nextSong, songs);
-  }, [selectNextSong, songs, onSongSelect, song?.id, markNewPlay, recordPlay]);
+  }, [selectNextSong, songs, onSongSelect, song?.id, markNewPlay, recordPlay, attemptPlay]);
 
   // Auto-advance (track ended or unplayable): always resume playback, and
   // keep moving past tracks that fail so one dead URL can't stall the queue.
@@ -613,7 +656,7 @@ const Player = () => {
           markNewPlay();
           lastAudioTimeRef.current = 0;
           recordPlay(song.id);
-          audioRef.current.play().catch(() => setIsPlaying(false));
+          attemptPlay();
         }
         return;
       }
@@ -623,7 +666,7 @@ const Player = () => {
       skipWhilePausedRef.current = false;
       onSongSelect(nextSong, songs);
     },
-    [song, selectNextSong, songs, onSongSelect, markNewPlay, recordPlay]
+    [song, selectNextSong, songs, onSongSelect, markNewPlay, recordPlay, attemptPlay]
   );
 
   const advanceToNextRef = useRef(null);
@@ -674,6 +717,8 @@ const Player = () => {
   const setPlayState = useCallback((playing) => {
     playRef.current = playing;
     isPlayingRef.current = playing;
+    // An explicit command starts a fresh retry budget for the current source.
+    playFailuresRef.current = 0;
     if (!playing) {
       clearAutoAdvanceTimer();
       audioRef.current?.pause();
@@ -804,6 +849,44 @@ const Player = () => {
     if (event.clientY - start > SWIPE_CLOSE_DISTANCE) closeFullPlayer();
   };
 
+  // A play() that rejects is usually a stalled range request or a brief fight
+  // for the audio output. Reload a few times with backoff before letting the
+  // queue move on, so one bad moment doesn't drop a perfectly good song.
+  const handlePlayFailure = useCallback(() => {
+    if (!playRef.current) return;
+    clearAutoAdvanceTimer();
+    playFailuresRef.current += 1;
+    isPlayingRef.current = false;
+    setIsPlaying(false);
+    setIsBuffering(true);
+    const loadId = loadIdRef.current;
+    const songId = song?.id;
+    const isCurrent = () =>
+      loadId === loadIdRef.current && songId === activeSongIdRef.current;
+
+    if (playFailuresRef.current <= MAX_AUTO_RETRIES) {
+      const delay =
+        PLAY_RETRY_DELAYS[Math.min(playFailuresRef.current - 1, PLAY_RETRY_DELAYS.length - 1)];
+      autoAdvanceTimerRef.current = setTimeout(() => {
+        if (!isCurrent()) return;
+        autoAdvanceTimerRef.current = null;
+        if (!playRef.current) return;
+        if (audioRef.current) {
+          loadIdRef.current += 1;
+          audioRef.current.load();
+        }
+      }, delay);
+    } else {
+      autoAdvanceTimerRef.current = setTimeout(() => {
+        if (!isCurrent()) return;
+        autoAdvanceTimerRef.current = null;
+        if (!playRef.current) return;
+        playFailuresRef.current = 0;
+        advanceToNext({ reason: "error" });
+      }, AUTO_ADVANCE_DELAY);
+    }
+  }, [clearAutoAdvanceTimer, advanceToNext, song?.id]);
+
   const handlePlaybackError = useCallback(() => {
     clearAutoAdvanceTimer();
     errorCountRef.current += 1;
@@ -834,6 +917,12 @@ const Player = () => {
       }, AUTO_ADVANCE_DELAY);
     }
   }, [clearAutoAdvanceTimer, advanceToNext, song?.id]);
+
+  // attemptPlay runs from async callbacks, so it reaches the failure handler
+  // through a ref instead of closing over the latest render.
+  useEffect(() => {
+    handlePlayFailureRef.current = handlePlayFailure;
+  }, [handlePlayFailure]);
 
   useEffect(() => {
     if (typeof window === "undefined" || !("mediaSession" in navigator) || !song) return;
@@ -884,6 +973,45 @@ const Player = () => {
       }
     };
   }, [song, isPlaying, setPlayState, onPlayNext, onPlayPrevious, seekBy, handleSeek, syncMediaPosition]);
+
+  // The browser can pause and resume the element while the tab is in the
+  // background (audio focus, headset changes) and not every event reaches
+  // React in time. Re-read the element's real state whenever the page comes
+  // back, so the bar, the hero and the lock screen never disagree with it.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncFromElement = () => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      // A pending play() owns the state right now; don't cancel it.
+      if (playRef.current) return;
+      const paused = audio.paused;
+      isPlayingRef.current = !paused;
+      setIsPlaying(!paused);
+      if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = paused ? "paused" : "playing";
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") syncFromElement();
+    };
+    window.addEventListener("focus", syncFromElement);
+    window.addEventListener("pageshow", syncFromElement);
+    // Tests (and non-DOM environments) may not define document at all, or may
+    // stub it without event methods.
+    const hasDocumentEvents =
+      typeof document !== "undefined" && typeof document.addEventListener === "function";
+    if (hasDocumentEvents) {
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return () => {
+      window.removeEventListener("focus", syncFromElement);
+      window.removeEventListener("pageshow", syncFromElement);
+      if (hasDocumentEvents) {
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!song) return;
@@ -967,22 +1095,8 @@ const Player = () => {
   // Eager attempt to play as soon as the audio URL is set
   useEffect(() => {
     if (!audioUrl || !audioRef.current || !playRef.current) return;
-
-    const loadId = loadIdRef.current;
-    audioRef.current.play().then(() => {
-      if (loadId !== loadIdRef.current || !playRef.current) return;
-      setIsPlaying(true);
-      setIsBuffering(false);
-      playRef.current = false;
-    }).catch(() => {
-      // The media error may arrive before this rejection. Its retry owns the
-      // pending intent now; an older play promise must not erase it.
-      if (loadId !== loadIdRef.current || errorCountRef.current > 0) return;
-      playRef.current = false;
-      setIsPlaying(false);
-      setIsBuffering(false);
-    });
-  }, [audioUrl]);
+    attemptPlay();
+  }, [audioUrl, attemptPlay]);
 
   const retryPlayback = () => {
     if (!song) return;
@@ -1005,6 +1119,7 @@ const Player = () => {
         loadIdRef.current += 1;
         setAudioError(false);
         errorCountRef.current = 0;
+        playFailuresRef.current = 0;
         clearAutoAdvanceTimer();
         playRef.current = true;
         setAudioUrl(networkUrl);
@@ -1014,17 +1129,12 @@ const Player = () => {
     loadIdRef.current += 1;
     setAudioError(false);
     errorCountRef.current = 0;
+    playFailuresRef.current = 0;
     clearAutoAdvanceTimer();
     playRef.current = true;
     if (audioRef.current) {
       audioRef.current.load();
-      audioRef.current.play().then(() => {
-        setIsPlaying(true);
-        playRef.current = false;
-      }).catch(() => {
-        playRef.current = false;
-        setIsPlaying(false);
-      });
+      attemptPlay();
     }
   };
 
@@ -1116,11 +1226,10 @@ const Player = () => {
           setAudioError(false);
           errorCountRef.current = 0;
           clearAutoAdvanceTimer();
-          if (playRef.current) {
-            playRef.current = false;
-            audioRef.current?.play().catch(() => setIsPlaying(false));
-            setIsPlaying(true);
-          }
+          // Keep playRef set until the attempt actually resolves: clearing it
+          // here is what used to leave the player silently stopped when the
+          // first play() after a recovery was rejected.
+          if (playRef.current) attemptPlay();
         }}
         onLoadedMetadata={() => {
           const resume = resumePositionRef.current;
