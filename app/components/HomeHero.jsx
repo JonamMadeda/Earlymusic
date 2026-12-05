@@ -83,10 +83,10 @@ const standoutCard = ({ song, onPlay }) => {
   const posture = (song.category || "").trim() || "Worship";
 
   return (
-    <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3">
-      <div className="flex items-center justify-between text-[10px] font-semibold uppercase leading-none tracking-wider text-neutral-500">
+    <div className="rounded-xl border border-accent/10 bg-white/80 p-3.5 shadow-2xs">
+      <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase leading-none tracking-wider text-neutral-500">
         <span className="flex items-center gap-1.5">
-          <Star size={10} aria-hidden="true" />
+          <Star size={11} className="text-accent" aria-hidden="true" />
           Standout Song
         </span>
         {length && (
@@ -96,7 +96,7 @@ const standoutCard = ({ song, onPlay }) => {
           </span>
         )}
       </div>
-      <div className="mt-2.5 flex min-w-0 items-center gap-2.5">
+      <div className="mt-3 flex min-w-0 items-center gap-3">
         {heroArtwork({ title: song.title })}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold leading-5 text-neutral-900">{song.title}</p>
@@ -110,22 +110,24 @@ const standoutCard = ({ song, onPlay }) => {
           onClick={onPlay}
           onMouseEnter={() => prefetchSongAudio(song)}
           aria-label={`Play ${song.title}`}
-          className="tap-sm flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-white transition hover:bg-accent/90 active:scale-95"
+          className="tap-sm flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-xs transition hover:bg-accent/90 active:scale-95"
         >
-          <Play size={13} fill="currentColor" className="ml-0.5" />
+          <Play size={14} fill="currentColor" className="ml-0.5" />
         </button>
       </div>
-      <Link
-        href="/library?tab=standouts"
-        className="group mt-2 inline-flex items-center gap-1 text-xs font-semibold text-neutral-500 transition hover:text-accent"
-      >
-        View Standouts{" "}
-        <ArrowRight
-          size={12}
-          aria-hidden="true"
-          className="transition-transform group-hover:translate-x-0.5"
-        />
-      </Link>
+      <div className="mt-3 flex items-center justify-between border-t border-neutral-200/70 pt-2">
+        <Link
+          href="/library?tab=standouts"
+          className="tap-sm group inline-flex items-center gap-1 text-xs font-semibold leading-none text-neutral-600 transition hover:text-accent"
+        >
+          <span>View Standouts</span>
+          <ArrowRight
+            size={12}
+            aria-hidden="true"
+            className="transition-transform group-hover:translate-x-0.5"
+          />
+        </Link>
+      </div>
     </div>
   );
 };
@@ -140,73 +142,74 @@ const verseCard = ({
   onPrev,
   onNext,
 }) => (
-  <div className="w-full">
-    <div className="flex min-w-0 items-start gap-2">
-      <Quote size={12} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
-      <div className="min-w-0">
-        <p className="line-clamp-3 text-xs italic leading-snug text-neutral-700">
-          “{verse.text}”
-        </p>
-        <p className="mt-0.5 text-xs font-semibold text-accent">{verse.ref}</p>
-        {copyState === "failed" && (
-          <p role="alert" className="mt-1 text-xs font-semibold text-red-600">
-            Couldn’t copy — select the verse and copy it by hand.
-          </p>
-        )}
-      </div>
+  <div className="w-full rounded-xl border border-accent/10 bg-white/80 p-3.5 shadow-2xs">
+    <div className="flex min-w-0 items-start gap-2.5">
+      <Quote size={14} className="mt-0.5 shrink-0 text-accent/70" aria-hidden="true" />
+      <p className="line-clamp-3 text-xs italic leading-5 text-neutral-700 sm:text-[13px]">
+        “{verse.text}”
+      </p>
     </div>
-    <div className="mt-2 flex items-center gap-1">
-      <button
-        type="button"
-        onClick={onPrev}
-        aria-label="Previous verse"
-        className="tap-sm flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
-      >
-        <ChevronLeft size={14} aria-hidden="true" />
-      </button>
-      {!reduceMotion && (
+    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-neutral-200/70 pt-2">
+      <p className="min-w-0 truncate text-xs font-semibold leading-none text-accent">{verse.ref}</p>
+      <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">
         <button
           type="button"
-          onClick={onPause}
-          aria-pressed={paused}
-          aria-label={paused ? "Resume verse rotation" : "Pause verse rotation"}
-          title={paused ? "Resume verse rotation" : "Pause verse rotation"}
-          className="tap-sm flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
+          onClick={onPrev}
+          aria-label="Previous verse"
+          className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800"
         >
-          {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+          <ChevronLeft size={14} aria-hidden="true" />
         </button>
-      )}
-      <button
-        type="button"
-        onClick={onNext}
-        aria-label="Next verse"
-        className="tap-sm flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
-      >
-        <ChevronRight size={14} aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        onClick={onCopy}
-        aria-label={copyState === "copied" ? "Verse copied" : "Copy verse"}
-        title="Copy verse"
-        className="tap-sm flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
-      >
-        {copyState === "copied" ? (
-          <Check size={14} className="font-bold text-accent" aria-hidden="true" />
-        ) : (
-          <Copy size={14} aria-hidden="true" />
+        {!reduceMotion && (
+          <button
+            type="button"
+            onClick={onPause}
+            aria-pressed={paused}
+            aria-label={paused ? "Resume verse rotation" : "Pause verse rotation"}
+            title={paused ? "Resume verse rotation" : "Pause verse rotation"}
+            className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800"
+          >
+            {paused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
+          </button>
         )}
-      </button>
-      <span role="status" className="sr-only">
-        {copyState === "copied" ? "Verse copied" : ""}
-      </span>
+        <button
+          type="button"
+          onClick={onNext}
+          aria-label="Next verse"
+          className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800"
+        >
+          <ChevronRight size={14} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={onCopy}
+          aria-label={copyState === "copied" ? "Verse copied" : "Copy verse"}
+          title="Copy verse"
+          className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800"
+        >
+          {copyState === "copied" ? (
+            <Check size={14} className="font-bold text-accent" aria-hidden="true" />
+          ) : (
+            <Copy size={14} aria-hidden="true" />
+          )}
+        </button>
+      </div>
     </div>
+    {copyState === "failed" && (
+      <p role="alert" className="mt-2 text-xs font-semibold leading-4 text-red-600">
+        Couldn’t copy — select the verse and copy it by hand.
+      </p>
+    )}
+    <span role="status" className="sr-only">
+      {copyState === "copied" ? "Verse copied" : ""}
+    </span>
   </div>
 );
 
-const actionButton = (action, variant) => {
+const actionButton = (action, variant, extraClassName = "") => {
   const Icon = action.icon;
-  const className = variant === "primary" ? "btn-primary" : "btn-secondary";
+  const baseClassName = variant === "primary" ? "btn-primary" : "btn-secondary";
+  const className = extraClassName ? `${baseClassName} ${extraClassName}` : baseClassName;
   const content = (
     <>
       {Icon && <Icon size={16} aria-hidden="true" />}
@@ -567,14 +570,14 @@ export default function HomeHero({
   return (
     <section
       aria-labelledby="home-hero-title"
-      className="relative rounded-xl border border-accent/10 bg-gradient-to-br from-accent/[0.07] via-white to-accent/[0.025] p-4 shadow-2xs sm:p-5 md:p-6"
+      className="relative rounded-2xl border border-accent/10 bg-gradient-to-br from-accent/[0.07] via-white to-accent/[0.025] p-4 shadow-2xs sm:p-5 md:p-6"
     >
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-        <div className="min-w-0 flex-1 space-y-3">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
+        <div className="min-w-0 flex-1 space-y-3.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-6 items-center gap-1.5 rounded border border-accent/10 bg-accent/[0.05] px-2 text-xs font-semibold text-neutral-700">
-              <GreetingIcon size={12} className="text-accent" aria-hidden="true" />
-              <span>
+            <span className="inline-flex min-h-6.5 max-w-full items-center gap-1.5 rounded-full border border-accent/10 bg-accent/[0.05] px-2.5 py-1 text-xs font-semibold leading-none text-neutral-700">
+              <GreetingIcon size={12} className="shrink-0 text-accent" aria-hidden="true" />
+              <span className="min-w-0 truncate">
                 {greeting.text}
                 {userName && (
                   <>
@@ -584,36 +587,50 @@ export default function HomeHero({
               </span>
             </span>
             {season.label && season.label !== heroContent.label && (
-              <span className="inline-flex h-6 items-center rounded border border-accent/15 bg-accent/[0.04] px-2 text-[10px] font-semibold uppercase tracking-wider text-accent">
+              <span className="inline-flex min-h-6.5 items-center rounded-full border border-accent/15 bg-accent/[0.04] px-2.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-wider text-accent">
                 {season.label}
               </span>
             )}
           </div>
 
-          <div className="flex min-w-0 items-start gap-3">
-            {heroSong && <div className="shrink-0 pt-0.5">{heroArtwork({ title: heroSong.title })}</div>}
-            <div className="min-w-0">
-              {heroContent.label && (
-                <p className="text-[10px] font-semibold uppercase leading-none tracking-wider text-accent">
-                  {heroContent.label}
-                </p>
-              )}
-              <h1 id="home-hero-title" className="page-title mt-1">
-                <span className="sr-only">Luumbo Home — </span>
-                {heroContent.title}
-              </h1>
-              <p className="mt-1 line-clamp-2 max-w-md text-sm leading-relaxed text-neutral-500">
-                {heroContent.description}
-              </p>
+          <div>
+            <div className="flex min-w-0 items-center gap-3.5">
+              {heroSong && <div className="shrink-0">{heroArtwork({ title: heroSong.title })}</div>}
+              <div className="min-w-0 flex-1">
+                {heroContent.label && (
+                  <p className="mb-1 text-[10px] font-semibold uppercase leading-none tracking-wider text-accent">
+                    {heroContent.label}
+                  </p>
+                )}
+                <h1 id="home-hero-title" className="page-title leading-tight">
+                  <span className="sr-only">Luumbo Home — </span>
+                  {heroContent.title}
+                </h1>
+              </div>
             </div>
+            <p className="mt-2 line-clamp-2 max-w-xl text-sm leading-[1.5] text-neutral-600">
+              {heroContent.description}
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            {primaryAction && actionButton(primaryAction, "primary")}
-            {secondaryAction && actionButton(secondaryAction, "secondary")}
+          <div className="flex flex-col gap-2 pt-0.5 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex flex-wrap items-center gap-2 sm:contents">
+              {primaryAction &&
+                actionButton(
+                  primaryAction,
+                  "primary",
+                  "flex-1 sm:flex-initial whitespace-nowrap px-4 sm:px-5"
+                )}
+              {secondaryAction &&
+                actionButton(
+                  secondaryAction,
+                  "secondary",
+                  "flex-1 sm:flex-initial whitespace-nowrap px-4 sm:px-5"
+                )}
+            </div>
             <Link
               href="/songs"
-              className="group inline-flex min-h-11 items-center gap-1.5 rounded-button px-3 text-sm font-semibold text-neutral-600 transition hover:bg-accent/[0.06] hover:text-accent"
+              className="group -ml-2.5 inline-flex min-h-11 w-fit items-center gap-1.5 self-start rounded-button px-2.5 text-sm font-semibold text-neutral-600 transition hover:bg-accent/[0.06] hover:text-accent sm:ml-0 sm:self-auto sm:px-3"
             >
               Browse songs{" "}
               <ArrowRight
@@ -625,51 +642,57 @@ export default function HomeHero({
           </div>
 
           {!isLoading && stats.total > 0 && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-neutral-500">
-              <span className="whitespace-nowrap">
-                {stats.total} {stats.total === 1 ? "song" : "songs"}
-              </span>
-              <span className="whitespace-nowrap">
-                {stats.artists > 1 ? `${stats.artists} artists` : "Worship & Praise"}
-              </span>
-              {stats.newCount > 0 && (
+            <div className="space-y-2 pt-0.5">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium leading-5 text-neutral-500">
+                <span className="whitespace-nowrap font-semibold tabular-nums text-neutral-700">
+                  {stats.total} {stats.total === 1 ? "song" : "songs"}
+                </span>
+                <span aria-hidden="true" className="text-neutral-300">·</span>
+                <span className="whitespace-nowrap">
+                  {stats.artists > 1 ? `${stats.artists} artists` : "Worship & Praise"}
+                </span>
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {stats.newCount > 0 && (
+                  <a
+                    href="#newest-songs"
+                    className="tap-sm inline-flex items-center gap-1.5 rounded-full border border-accent/15 bg-white/80 px-2.5 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white"
+                  >
+                    <Sparkles size={11} aria-hidden="true" />
+                    <span>{stats.newCount} recently added</span>
+                  </a>
+                )}
+                {hasRealHistory && recentlyPlayed.length > 0 && (
+                  <a
+                    href="#recently-played"
+                    className="tap-sm inline-flex items-center gap-1.5 rounded-full border border-accent/15 bg-white/80 px-2.5 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white"
+                  >
+                    <Clock size={11} aria-hidden="true" />
+                    <span>Continue Listening</span>
+                  </a>
+                )}
                 <a
-                  href="#newest-songs"
-                  className="whitespace-nowrap font-semibold text-accent underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
+                  href="#featured-songs"
+                  className="tap-sm inline-flex items-center gap-1.5 rounded-full border border-neutral-200/90 bg-white/75 px-2.5 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent"
                 >
-                  {stats.newCount} recently added
+                  <Star size={11} aria-hidden="true" />
+                  <span>Featured</span>
                 </a>
-              )}
-              {hasRealHistory && recentlyPlayed.length > 0 && (
-                <a
-                  href="#recently-played"
-                  className="whitespace-nowrap font-semibold text-accent underline-offset-2 hover:underline"
-                >
-                  <Clock size={12} aria-hidden="true" className="mr-1 inline align-[-2px]" />
-                  Continue Listening
-                </a>
-              )}
-              <a
-                href="#featured-songs"
-                className="whitespace-nowrap font-semibold text-neutral-500 underline-offset-2 transition hover:text-accent hover:underline"
-              >
-                <Star size={12} aria-hidden="true" className="mr-1 inline align-[-2px]" />
-                Featured
-              </a>
-              {!authLoading && !user && (
-                <Link
-                  href="/auth"
-                  className="whitespace-nowrap font-semibold text-neutral-500 underline-offset-2 transition hover:text-accent hover:underline"
-                >
-                  <LogIn size={12} aria-hidden="true" className="mr-1 inline align-[-2px]" />
-                  Sign in to save your place
-                </Link>
-              )}
+                {!authLoading && !user && (
+                  <Link
+                    href="/auth"
+                    className="tap-sm inline-flex items-center gap-1.5 rounded-full border border-neutral-200/90 bg-white/75 px-2.5 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent"
+                  >
+                    <LogIn size={11} aria-hidden="true" />
+                    <span>Sign in to save your place</span>
+                  </Link>
+                )}
+              </div>
             </div>
           )}
         </div>
 
-        <div className="min-w-0 w-full shrink-0 border-t border-accent/10 pt-4 xl:w-72 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+        <div className="min-w-0 w-full shrink-0 xl:w-76 xl:border-l xl:border-accent/10 xl:pl-6">
           {rightRail}
         </div>
       </div>
