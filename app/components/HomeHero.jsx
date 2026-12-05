@@ -83,7 +83,7 @@ const standoutCard = ({ song, onPlay }) => {
   const posture = (song.category || "").trim() || "Worship";
 
   return (
-    <div className="rounded-xl border border-accent/10 bg-white/80 p-3.5 shadow-2xs">
+    <div className="rounded-xl border border-accent/10 bg-white/80 p-4 shadow-2xs">
       <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase leading-none tracking-wider text-neutral-500">
         <span className="flex items-center gap-1.5">
           <Star size={11} className="text-accent" aria-hidden="true" />
@@ -99,7 +99,7 @@ const standoutCard = ({ song, onPlay }) => {
       <div className="mt-3 flex min-w-0 items-center gap-3">
         {heroArtwork({ title: song.title })}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold leading-5 text-neutral-900">{song.title}</p>
+          <p className="truncate text-sm font-semibold leading-5 tracking-tight text-neutral-900">{song.title}</p>
           <p className="mt-0.5 truncate text-xs leading-4 text-neutral-500">
             <span className="font-medium text-accent">{posture}</span>
             <span className="sr-only"> by {song.author || "Unknown artist"}</span>
@@ -110,12 +110,12 @@ const standoutCard = ({ song, onPlay }) => {
           onClick={onPlay}
           onMouseEnter={() => prefetchSongAudio(song)}
           aria-label={`Play ${song.title}`}
-          className="tap-sm flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-xs transition hover:bg-accent/90 active:scale-95"
+          className="tap-sm flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent text-white shadow-xs transition hover:bg-accent/90 active:scale-95"
         >
           <Play size={14} fill="currentColor" className="ml-0.5" />
         </button>
       </div>
-      <div className="mt-3 flex items-center justify-between border-t border-neutral-200/70 pt-2">
+      <div className="mt-3 flex min-h-8 items-center justify-between border-t border-neutral-200/70 pt-2">
         <Link
           href="/library?tab=standouts"
           className="tap-sm group inline-flex items-center gap-1 text-xs font-semibold leading-none text-neutral-600 transition hover:text-accent"
@@ -142,7 +142,7 @@ const verseCard = ({
   onPrev,
   onNext,
 }) => (
-  <div className="w-full rounded-xl border border-accent/10 bg-white/80 p-3.5 shadow-2xs">
+  <div className="w-full rounded-xl border border-accent/10 bg-white/80 p-4 shadow-2xs">
     <div className="flex min-w-0 items-start gap-2.5">
       <Quote size={14} className="mt-0.5 shrink-0 text-accent/70" aria-hidden="true" />
       <p className="line-clamp-3 text-xs italic leading-5 text-neutral-700 sm:text-[13px]">
@@ -156,7 +156,7 @@ const verseCard = ({
           type="button"
           onClick={onPrev}
           aria-label="Previous verse"
-          className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800"
+          className="tap-sm flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800 active:scale-95"
         >
           <ChevronLeft size={14} aria-hidden="true" />
         </button>
@@ -167,7 +167,7 @@ const verseCard = ({
             aria-pressed={paused}
             aria-label={paused ? "Resume verse rotation" : "Pause verse rotation"}
             title={paused ? "Resume verse rotation" : "Pause verse rotation"}
-            className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800"
+            className="tap-sm flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800 active:scale-95"
           >
             {paused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
           </button>
@@ -176,7 +176,7 @@ const verseCard = ({
           type="button"
           onClick={onNext}
           aria-label="Next verse"
-          className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800"
+          className="tap-sm flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800 active:scale-95"
         >
           <ChevronRight size={14} aria-hidden="true" />
         </button>
@@ -185,7 +185,7 @@ const verseCard = ({
           onClick={onCopy}
           aria-label={copyState === "copied" ? "Verse copied" : "Copy verse"}
           title="Copy verse"
-          className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800"
+          className="tap-sm flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800 active:scale-95"
         >
           {copyState === "copied" ? (
             <Check size={14} className="font-bold text-accent" aria-hidden="true" />
@@ -209,7 +209,7 @@ const verseCard = ({
 const actionButton = (action, variant, extraClassName = "") => {
   const Icon = action.icon;
   const baseClassName = variant === "primary" ? "btn-primary" : "btn-secondary";
-  const className = extraClassName ? `${baseClassName} ${extraClassName}` : baseClassName;
+  const className = `${baseClassName} cursor-pointer active:scale-95${extraClassName ? ` ${extraClassName}` : ""}`;
   const content = (
     <>
       {Icon && <Icon size={16} aria-hidden="true" />}
@@ -642,21 +642,27 @@ export default function HomeHero({
           </div>
 
           {!isLoading && stats.total > 0 && (
-            <div className="space-y-2 pt-0.5">
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium leading-5 text-neutral-500">
-                <span className="whitespace-nowrap font-semibold tabular-nums text-neutral-700">
+            <div className="space-y-2.5 pt-1">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium leading-5 text-neutral-500 sm:text-sm">
+                <span className="whitespace-nowrap font-bold tabular-nums text-neutral-800">
                   {stats.total} {stats.total === 1 ? "song" : "songs"}
                 </span>
-                <span aria-hidden="true" className="text-neutral-300">·</span>
+                <span aria-hidden="true" className="text-neutral-300">•</span>
                 <span className="whitespace-nowrap">
-                  {stats.artists > 1 ? `${stats.artists} artists` : "Worship & Praise"}
+                  {stats.artists > 1 ? (
+                    <>
+                      <span className="font-bold tabular-nums text-neutral-800">{stats.artists}</span> artists
+                    </>
+                  ) : (
+                    "Worship & Praise"
+                  )}
                 </span>
               </p>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 {stats.newCount > 0 && (
                   <a
                     href="#newest-songs"
-                    className="tap-sm inline-flex items-center gap-1.5 rounded-full border border-accent/15 bg-white/80 px-2.5 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white"
+                    className="tap-sm inline-flex min-h-7.5 items-center gap-1.5 rounded-full border border-accent/15 bg-white/85 px-3 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white"
                   >
                     <Sparkles size={11} aria-hidden="true" />
                     <span>{stats.newCount} recently added</span>
@@ -665,7 +671,7 @@ export default function HomeHero({
                 {hasRealHistory && recentlyPlayed.length > 0 && (
                   <a
                     href="#recently-played"
-                    className="tap-sm inline-flex items-center gap-1.5 rounded-full border border-accent/15 bg-white/80 px-2.5 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white"
+                    className="tap-sm inline-flex min-h-7.5 items-center gap-1.5 rounded-full border border-accent/15 bg-white/85 px-3 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white"
                   >
                     <Clock size={11} aria-hidden="true" />
                     <span>Continue Listening</span>
@@ -673,7 +679,7 @@ export default function HomeHero({
                 )}
                 <a
                   href="#featured-songs"
-                  className="tap-sm inline-flex items-center gap-1.5 rounded-full border border-neutral-200/90 bg-white/75 px-2.5 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent"
+                  className="tap-sm inline-flex min-h-7.5 items-center gap-1.5 rounded-full border border-neutral-200/90 bg-white/80 px-3 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent"
                 >
                   <Star size={11} aria-hidden="true" />
                   <span>Featured</span>
@@ -681,7 +687,7 @@ export default function HomeHero({
                 {!authLoading && !user && (
                   <Link
                     href="/auth"
-                    className="tap-sm inline-flex items-center gap-1.5 rounded-full border border-neutral-200/90 bg-white/75 px-2.5 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent"
+                    className="tap-sm inline-flex min-h-7.5 items-center gap-1.5 rounded-full border border-neutral-200/90 bg-white/80 px-3 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent"
                   >
                     <LogIn size={11} aria-hidden="true" />
                     <span>Sign in to save your place</span>

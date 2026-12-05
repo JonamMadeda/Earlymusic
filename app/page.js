@@ -87,7 +87,7 @@ const cardMetaLine = ({
 }) => {
   const posture = songPostureLabel(song);
   return (
-    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-neutral-500">
+    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs leading-4 text-neutral-500">
       {cue && (
         <span className={`shrink-0 font-medium tabular-nums ${cueTone}`}>
           <span className="sr-only">{cueLabel}</span>
@@ -148,10 +148,10 @@ const SongRailCard = ({ song, onClick, isActive, isNew = false, navyArtwork = fa
       onClick={onClick}
       onMouseEnter={() => prefetchSongAudio(song)}
       aria-current={isActive ? "true" : undefined}
-      className={`group relative flex w-[74vw] sm:w-[260px] md:w-[275px] flex-shrink-0 snap-start items-center gap-3 rounded-xl p-3 text-left transition-all duration-200 hover:-translate-y-0.5 ${
+      className={`group relative flex w-[74vw] sm:w-[260px] md:w-[275px] flex-shrink-0 snap-start cursor-pointer items-center gap-3 rounded-xl p-3 text-left transition-colors duration-150 ${
         isActive
           ? "border border-accent bg-neutral-50 ring-1 ring-inset ring-accent"
-          : "border border-neutral-200 bg-white hover:border-neutral-400/80 shadow-2xs"
+          : "border border-neutral-200 bg-white shadow-2xs hover:border-neutral-300 hover:bg-neutral-50/60"
       }`}
     >
       <span className="sr-only">Play: </span>
@@ -167,7 +167,7 @@ const SongRailCard = ({ song, onClick, isActive, isNew = false, navyArtwork = fa
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <p title={song.title} className={`min-w-0 flex-1 truncate text-sm font-semibold leading-5 ${isActive ? "text-accent" : "text-neutral-900"}`}>
+          <p title={song.title} className={`min-w-0 flex-1 truncate text-sm font-semibold leading-5 tracking-tight ${isActive ? "text-accent" : "text-neutral-900 transition-colors group-hover:text-accent"}`}>
             {song.title}
           </p>
           {isNew && (
@@ -204,10 +204,10 @@ const SpotifyCard = ({ song, onClick, isActive, isNew = false }) => {
       onClick={() => onClick(song)}
       onMouseEnter={() => prefetchSongAudio(song)}
       aria-current={isActive ? "true" : undefined}
-      className={`group relative flex w-[160px] max-w-full md:w-[184px] shrink-0 snap-start flex-col rounded-xl p-3 text-left transition-colors ${
+      className={`group relative flex w-[160px] max-w-full md:w-[184px] shrink-0 snap-start cursor-pointer flex-col rounded-xl p-3 text-left transition-colors duration-150 ${
         isActive
           ? "border border-accent bg-neutral-50 ring-1 ring-inset ring-accent"
-          : "border border-neutral-200 bg-white hover:border-neutral-400/80 shadow-2xs"
+          : "border border-neutral-200 bg-white shadow-2xs hover:border-neutral-300 hover:bg-neutral-50/60"
       }`}
     >
       <span className="sr-only">Play: </span>
@@ -218,7 +218,7 @@ const SpotifyCard = ({ song, onClick, isActive, isNew = false }) => {
       >
         {/* Top Tag: Clean monochromatic posture badge */}
         <div className="z-10 flex items-center justify-between">
-          <span className="max-w-[75%] truncate rounded border border-white/20 bg-white/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white">
+          <span className="max-w-[75%] truncate rounded border border-white/20 bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-tight tracking-wide text-white">
             {postureTag}
           </span>
         </div>
@@ -246,12 +246,12 @@ const SpotifyCard = ({ song, onClick, isActive, isNew = false }) => {
 
       {/* Track Info */}
       <div className="w-full min-w-0 px-0.5">
-        <div className="flex items-start gap-2">
-          <p title={song.title} className={`min-w-0 flex-1 truncate text-sm font-semibold leading-5 ${isActive ? "text-accent" : "text-neutral-900"}`}>
+        <div className="flex items-center gap-2">
+          <p title={song.title} className={`min-w-0 flex-1 truncate text-sm font-semibold leading-5 tracking-tight ${isActive ? "text-accent" : "text-neutral-900 transition-colors group-hover:text-accent"}`}>
             {song.title}
           </p>
           {isNew && (
-            <span className="shrink-0 rounded bg-ink/10 px-1 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wider text-ink">
+            <span className="shrink-0 rounded bg-ink/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wider text-ink">
               New
             </span>
           )}
@@ -273,15 +273,15 @@ const RecommendationCard = ({ song, index, onClick, isActive }) => {
       onClick={onClick}
       onMouseEnter={() => prefetchSongAudio(song)}
       aria-current={isActive ? "true" : undefined}
-      className={`group flex w-full items-center gap-3.5 rounded-xl border px-3.5 py-3 text-left transition-all duration-150 ${
+      className={`group flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors duration-150 sm:gap-3.5 sm:px-3.5 sm:py-3 ${
         isActive
           ? "border-accent bg-neutral-50 ring-1 ring-inset ring-accent"
-          : "border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50/70 shadow-2xs"
+          : "border-neutral-200 bg-white shadow-2xs hover:border-neutral-300 hover:bg-neutral-50/60"
       }`}
     >
       <span className="sr-only">Play: </span>
       <div className="w-5 shrink-0 text-center">
-        <span className={isActive ? "text-xs font-bold text-neutral-500" : "text-xs font-bold text-neutral-500 group-hover:hidden"}>
+        <span className={isActive ? "text-xs font-bold tabular-nums text-neutral-500" : "text-xs font-bold tabular-nums text-neutral-500 group-hover:hidden"}>
           {String(index + 1).padStart(2, "0")}
         </span>
         {!isActive && (
@@ -289,12 +289,12 @@ const RecommendationCard = ({ song, index, onClick, isActive }) => {
         )}
       </div>
 
-      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-neutral-300 bg-neutral-100 text-sm font-semibold text-accent shadow-2xs">
+      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-neutral-300 bg-neutral-100 text-sm font-semibold text-accent shadow-2xs">
         {initialLetter(song.title)}
       </div>
 
       <div className="min-w-0 flex-1">
-        <p title={song.title} className={`truncate text-sm font-semibold leading-5 ${isActive ? "text-accent" : "text-neutral-900"}`}>
+        <p title={song.title} className={`truncate text-sm font-semibold leading-5 tracking-tight ${isActive ? "text-accent" : "text-neutral-900 transition-colors group-hover:text-accent"}`}>
           {song.title}
         </p>
         {cardMetaLine({ song, showPosture: false })}
@@ -306,13 +306,13 @@ const RecommendationCard = ({ song, index, onClick, isActive }) => {
       {(posture || length) && (
         <span className="flex shrink-0 items-center gap-2">
           {posture && (
-            <span className="hidden shrink-0 rounded border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-xs font-medium leading-none text-neutral-600 sm:inline-block">
+            <span className="hidden shrink-0 rounded-full border border-neutral-200/80 bg-neutral-50 px-2.5 py-0.5 text-xs font-medium leading-4 text-neutral-600 sm:inline-block">
               {posture}
             </span>
           )}
           {length && (
-            <span className="flex shrink-0 items-center gap-1 rounded bg-neutral-100 px-2 py-0.5 text-[11px] font-medium leading-4 tabular-nums text-neutral-700">
-              <Clock size={10} className="text-neutral-500" aria-hidden="true" />
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium leading-4 tabular-nums text-neutral-700">
+              <Clock size={11} className="text-neutral-500" aria-hidden="true" />
               <span className="sr-only">Length: </span>
               {length}
             </span>
@@ -320,12 +320,12 @@ const RecommendationCard = ({ song, index, onClick, isActive }) => {
         </span>
       )}
 
-      <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-all duration-150 ${
+      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-150 ${
         isActive
           ? "bg-accent text-white"
           : "border border-neutral-200 bg-white text-neutral-600 group-hover:border-accent group-hover:bg-accent group-hover:text-white"
       }`}>
-        <Play size={10} fill="currentColor" className="ml-0.5" />
+        <Play size={12} fill="currentColor" className="ml-0.5" />
       </div>
     </button>
   );
@@ -356,37 +356,37 @@ const HistoryCard = ({ song, index, onClick, isActive, isNew = false, isHistory 
       onClick={onClick}
       onMouseEnter={() => prefetchSongAudio(song)}
       aria-current={isActive ? "true" : undefined}
-      className={`group relative flex w-[min(80vw,320px)] max-w-full shrink-0 snap-start flex-col justify-between overflow-hidden rounded-lg border p-3 text-left transition-colors ${
+      className={`group relative flex w-[min(80vw,320px)] max-w-full shrink-0 snap-start cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-3 text-left transition-colors duration-150 ${
         isActive
-          ? "border-accent bg-accent/[0.04]"
-          : "border-neutral-200 bg-neutral-50/60 hover:border-accent/40 hover:bg-neutral-50"
+          ? "border-accent bg-neutral-50 ring-1 ring-inset ring-accent"
+          : "border-neutral-200 bg-white shadow-2xs hover:border-neutral-300 hover:bg-neutral-50/60"
       }`}
     >
       <span className="sr-only">Play: </span>
       <div className="flex w-full items-center gap-2.5">
-        <div className="w-7 shrink-0 text-center">
+        <div className="w-5 shrink-0 text-center">
           <span className={isActive ? "text-xs font-bold tabular-nums text-neutral-600" : "text-xs font-bold tabular-nums text-neutral-600 group-hover:hidden"}>
             {String(index + 1).padStart(2, "0")}
           </span>
           {!isActive && (
-            <Play size={11} fill="currentColor" className="hidden text-accent group-hover:inline ml-1.5" />
+            <Play size={11} fill="currentColor" className="hidden text-accent group-hover:inline ml-0.5" />
           )}
         </div>
 
-        <SongAvatar title={song.title} size="sm" variant="mono" className="rounded-full" />
+        <SongAvatar title={song.title} size="row" variant="mono" className="rounded-full" />
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p title={song.title} className={`min-w-0 truncate text-sm font-semibold leading-5 ${isActive ? "text-accent" : "text-neutral-900"}`}>
+            <p title={song.title} className={`min-w-0 truncate text-sm font-semibold leading-5 tracking-tight ${isActive ? "text-accent" : "text-neutral-900 transition-colors group-hover:text-accent"}`}>
               {song.title}
             </p>
             {index === 0 && isHistory && !isActive && (
-              <span className="shrink-0 text-[10px] font-medium leading-4 text-neutral-500">
+              <span className="shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-neutral-600">
                 Last played
               </span>
             )}
             {isNew && (
-              <span className="shrink-0 rounded bg-ink/10 px-1 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wider text-ink">
+              <span className="shrink-0 rounded bg-ink/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wider text-ink">
                 New
               </span>
             )}
@@ -399,12 +399,12 @@ const HistoryCard = ({ song, index, onClick, isActive, isNew = false, isHistory 
           })}
         </div>
 
-        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all duration-150 ${
+        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-150 ${
           isActive
             ? "bg-accent text-white"
             : "border border-neutral-200 bg-white text-neutral-600 group-hover:border-accent group-hover:bg-accent group-hover:text-white"
         }`}>
-          <Play size={11} fill="currentColor" className="ml-0.5" />
+          <Play size={12} fill="currentColor" className="ml-0.5" />
         </div>
       </div>
 
@@ -457,7 +457,7 @@ const SectionBlock = ({ id, title, subtitle = null, icon: Icon, items, onPlay, c
   if (items.length === 0) return null;
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="min-w-0 scroll-mt-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="mb-3 flex min-h-8 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           {Icon && <Icon size={18} className="shrink-0 text-neutral-500" aria-hidden="true" />}
           <div className="min-w-0">
@@ -476,7 +476,7 @@ const SectionBlock = ({ id, title, subtitle = null, icon: Icon, items, onPlay, c
                 disabled={!edges.left}
                 aria-label={`Scroll ${title} left`}
                 aria-controls={`${id}-rail`}
-                className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 transition hover:bg-neutral-100 disabled:cursor-default disabled:opacity-30"
+                className="tap-sm flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition hover:bg-neutral-50 hover:text-neutral-900 active:scale-95 disabled:cursor-default disabled:opacity-30"
               >
                 <ChevronLeft size={15} aria-hidden="true" />
               </button>
@@ -486,7 +486,7 @@ const SectionBlock = ({ id, title, subtitle = null, icon: Icon, items, onPlay, c
                 disabled={!edges.right}
                 aria-label={`Scroll ${title} right`}
                 aria-controls={`${id}-rail`}
-                className="tap-sm flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 transition hover:bg-neutral-100 disabled:cursor-default disabled:opacity-30"
+                className="tap-sm flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition hover:bg-neutral-50 hover:text-neutral-900 active:scale-95 disabled:cursor-default disabled:opacity-30"
               >
                 <ChevronRight size={15} aria-hidden="true" />
               </button>
@@ -507,7 +507,7 @@ const SectionBlock = ({ id, title, subtitle = null, icon: Icon, items, onPlay, c
             e.preventDefault();
             scrollRail(e.key === "ArrowRight" ? 1 : -1);
           }}
-          className="flex snap-x snap-mandatory scroll-px-1 gap-3.5 overflow-x-auto overscroll-x-contain px-1 py-2 -mx-1 -my-2 no-scrollbar"
+          className="flex snap-x snap-mandatory scroll-px-1.5 gap-3.5 overflow-x-auto overscroll-x-contain px-1.5 py-2 -mx-1.5 -my-2 no-scrollbar"
         >
           {items.map((song, index) => (
             <Card key={song.id} song={song} index={index} isHistory={isHistory} isActive={song.id === activeSongId} isNew={newSongIds?.has(song.id) || false} resumeProgress={resumeProgress} navyArtwork={navyArtwork} onClick={() => onPlay(song)} />
@@ -818,11 +818,11 @@ export default function Home() {
   ];
 
   return (
-    <div className="bg-white px-3 pb-8 pt-4 sm:px-6 md:px-8 md:pt-6">
+    <div className="bg-white px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:px-6 md:px-8 md:pt-5">
       {!endOfFeedVisible && (
         <ScrollToTop visible={scrollY > 400} hasPlayer={Boolean(activeSong)} />
       )}
-      <div className="mx-auto max-w-5xl space-y-6 md:space-y-7">
+      <div className="mx-auto max-w-5xl space-y-6 md:space-y-8">
 
         <HomeHero
           songs={sortedSongs}
@@ -837,11 +837,11 @@ export default function Home() {
         {isLoading && sortedSongs.length === 0 ? (
           <PageSkeleton letterGroups={3} />
         ) : (
-          <div className="space-y-8 md:space-y-10">
+          <div className="space-y-7 md:space-y-9">
             {loadError && (
               <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
                 <p className="text-sm text-neutral-700">Songs could not be loaded. Check your connection and try again.</p>
-                <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)} className="tap-sm inline-flex min-h-8.5 items-center rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white">
+                <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)} className="tap-sm inline-flex min-h-8.5 cursor-pointer items-center rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent/90 active:scale-95">
                   Try again
                 </button>
               </div>
@@ -922,10 +922,8 @@ export default function Home() {
             {(recommendedSongs.length > 0 || activeFilter !== "all") && (
               <LazySection delay={150}>
                 <section id="recommended" aria-labelledby="curated-for-you-title" className="scroll-mt-24">
-                  <div className="mb-3 flex min-w-0 items-center gap-2">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent/8 text-accent">
-                      <ListMusic size={13} aria-hidden="true" />
-                    </div>
+                  <div className="mb-3 flex min-h-8 min-w-0 items-center gap-2">
+                    <ListMusic size={18} className="shrink-0 text-neutral-500" aria-hidden="true" />
                     <h2 id="curated-for-you-title" className="section-title truncate">
                       Curated for You
                     </h2>
@@ -945,10 +943,10 @@ export default function Home() {
                             type="button"
                             aria-pressed={isSelected}
                             onClick={() => setActiveFilter(cat.id)}
-                            className={`tap-sm min-h-8.5 shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                            className={`tap-sm min-h-8.5 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
                               isSelected
-                                ? "border-accent bg-accent text-white"
-                                : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
+                                ? "border-accent bg-accent text-white shadow-2xs"
+                                : "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900"
                             }`}
                           >
                             {cat.label}
@@ -959,7 +957,7 @@ export default function Home() {
                     {activeFilter !== "all" && (
                       <p
                         aria-live="polite"
-                        className="ml-auto shrink-0 text-[11px] font-medium leading-4 text-neutral-500"
+                        className="ml-auto shrink-0 text-xs font-medium leading-4 tabular-nums text-neutral-500"
                       >
                         <span className="sr-only">Matching sessions: </span>
                         {recommendedSongs.length} {recommendedSongs.length === 1 ? "session" : "sessions"}
@@ -968,13 +966,13 @@ export default function Home() {
                   </div>
 
                   {/* Short results must not clamp the page scroll and move the filters. */}
-                  <div className="flex min-h-[60dvh] flex-col gap-3">
+                  <div className="flex min-h-[60dvh] flex-col gap-2.5">
                     {recommendedSongs.length > 0 ? (
                       [0, 1, 2, 3, 4].map((group) => {
                         const chunk = recommendedSongs.slice(group * 5, group * 5 + 5);
                         if (chunk.length === 0) return null;
                         return (
-                          <div key={group} className="flex flex-col gap-3">
+                          <div key={group} className="flex flex-col gap-2.5">
                             {chunk.map((song, idx) => (
                               <RecommendationCard
                                 key={song.id}
@@ -1000,7 +998,7 @@ export default function Home() {
                           <button
                             type="button"
                             onClick={() => setActiveFilter("all")}
-                            className="tap-sm inline-flex min-h-8.5 items-center rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent/90"
+                            className="tap-sm inline-flex min-h-8.5 cursor-pointer items-center rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent/90 active:scale-95"
                           >
                             Show all sessions
                           </button>
@@ -1029,7 +1027,7 @@ export default function Home() {
                 {isAdmin && (
                   <Link
                     href="/upload"
-                    className="tap-lg mt-4 inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-bold text-white shadow-2xs transition hover:bg-accent/90"
+                    className="tap-lg mt-4 inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-bold text-white shadow-2xs transition hover:bg-accent/90 active:scale-95"
                   >
                     <Upload size={15} />
                     Upload a Song
@@ -1040,7 +1038,7 @@ export default function Home() {
 
             {/* --- END OF FEED --- */}
             {sortedSongs.length > 0 && (
-              <div id="end-of-feed" ref={endOfFeedRef} className="flex flex-col items-center gap-2.5 pt-2 pb-1 text-center">
+              <div id="end-of-feed" ref={endOfFeedRef} className="flex flex-col items-center gap-2.5 pt-4 pb-1 text-center">
                 <div className="flex w-full items-center gap-3">
                   <div className="h-px flex-1 bg-neutral-200" />
                   <div className="flex h-7 w-7 items-center justify-center rounded-full border border-neutral-200 bg-neutral-50 text-neutral-400">
@@ -1066,7 +1064,7 @@ export default function Home() {
                       window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
                     }
                   }}
-                  className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-bold text-neutral-700 shadow-2xs transition hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900 active:scale-95"
+                  className="mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-bold text-neutral-700 shadow-2xs transition hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900 active:scale-95"
                 >
                   <ArrowUp size={14} />
                   <span>Back to top</span>

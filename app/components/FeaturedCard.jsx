@@ -37,18 +37,18 @@ const FeaturedCard = ({ song, onClick, isActive, isNew = false }) => {
       onClick={onClick}
       onMouseEnter={() => prefetchSongAudio(song)}
       aria-current={isActive ? "true" : undefined}
-      className={`group relative flex w-[160px] max-w-full md:w-[184px] shrink-0 snap-start flex-col rounded-xl p-3 text-left transition-colors ${
+      className={`group relative flex w-[160px] max-w-full md:w-[184px] shrink-0 snap-start cursor-pointer flex-col rounded-xl p-3 text-left transition-colors duration-150 ${
         isActive
           ? "border border-accent bg-neutral-50 ring-1 ring-inset ring-accent"
-          : "border border-neutral-200 bg-white hover:border-neutral-400/80 shadow-2xs"
+          : "border border-neutral-200 bg-white shadow-2xs hover:border-neutral-300 hover:bg-neutral-50/60"
       }`}
     >
       <span className="sr-only">Play: </span>
       {/* Retro Lined Cover Art with Concentric Grooves */}
       <div className="relative mb-3 aspect-square w-full overflow-hidden rounded-lg border border-neutral-300 bg-neutral-100 flex flex-col justify-between p-2.5 shadow-inner">
         {/* Top Tag: Freshness badge */}
-        <div className="z-10 flex items-center justify-between">
-          <span className="max-w-[75%] truncate rounded border border-neutral-300 bg-white/70 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-neutral-600">
+        <div className="z-10 flex items-center justify-between gap-1.5">
+          <span className="max-w-[75%] truncate rounded border border-neutral-300 bg-white/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-tight tracking-wide text-neutral-600">
             {added || (isNew ? "New" : "Fresh")}
           </span>
           {!isActive && isNew && (
@@ -83,16 +83,16 @@ const FeaturedCard = ({ song, onClick, isActive, isNew = false }) => {
       <div className="w-full min-w-0 px-0.5">
         <p
           title={song.title}
-          className={`truncate text-sm font-semibold leading-5 ${isActive ? "text-accent" : "text-neutral-900"}`}
+          className={`truncate text-sm font-semibold leading-5 tracking-tight ${isActive ? "text-accent" : "text-neutral-900 transition-colors group-hover:text-accent"}`}
         >
           {song.title}
         </p>
         {/* Session length and spiritual posture outrank redundant single-artist name.
             The artist stays in screen-reader text for accessibility, and the line
             keeps its stable height. */}
-        <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-neutral-500">
+        <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs leading-4 text-neutral-500">
           {length && (
-            <span className="shrink-0 font-medium tabular-nums text-neutral-600">
+            <span className="shrink-0 font-medium tabular-nums text-neutral-700">
               <span className="sr-only">Length: </span>
               {length}
             </span>
