@@ -642,7 +642,7 @@ export default function HomeHero({
           </div>
 
           {!isLoading && stats.total > 0 && (
-            <div className="space-y-2.5 pt-1">
+            <div className="space-y-2 pt-0.5">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium leading-5 text-neutral-500 sm:text-sm">
                 <span className="whitespace-nowrap font-bold tabular-nums text-neutral-800">
                   {stats.total} {stats.total === 1 ? "song" : "songs"}
@@ -658,11 +658,14 @@ export default function HomeHero({
                   )}
                 </span>
               </p>
-              <div className="flex flex-wrap items-center gap-2">
+              {/* Tighter chips (px-2, gap-1) so the whole row fits one line
+                  even on a 360-411px phone — wrapping to a second row doubled
+                  this block's height in the hero. */}
+              <div className="flex flex-wrap items-center gap-1">
                 {stats.newCount > 0 && (
                   <a
                     href="#newest-songs"
-                    className="tap-sm inline-flex min-h-7.5 items-center gap-1.5 rounded-full border border-accent/15 bg-white/85 px-3 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white"
+                    className="tap-sm inline-flex min-h-7.5 items-center gap-1 rounded-full border border-accent/15 bg-white/85 px-2 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white"
                   >
                     <Sparkles size={11} aria-hidden="true" />
                     <span>{stats.newCount} recently added</span>
@@ -671,7 +674,7 @@ export default function HomeHero({
                 {hasRealHistory && recentlyPlayed.length > 0 && (
                   <a
                     href="#recently-played"
-                    className="tap-sm inline-flex min-h-7.5 items-center gap-1.5 rounded-full border border-accent/15 bg-white/85 px-3 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white"
+                    className="tap-sm inline-flex min-h-7.5 items-center gap-1 rounded-full border border-accent/15 bg-white/85 px-2 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white"
                   >
                     <Clock size={11} aria-hidden="true" />
                     <span>Continue Listening</span>
@@ -679,7 +682,7 @@ export default function HomeHero({
                 )}
                 <a
                   href="#featured-songs"
-                  className="tap-sm inline-flex min-h-7.5 items-center gap-1.5 rounded-full border border-neutral-200/90 bg-white/80 px-3 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent"
+                  className="tap-sm inline-flex min-h-7.5 items-center gap-1 rounded-full border border-neutral-200/90 bg-white/80 px-2 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent"
                 >
                   <Star size={11} aria-hidden="true" />
                   <span>Featured</span>
@@ -687,10 +690,10 @@ export default function HomeHero({
                 {!authLoading && !user && (
                   <Link
                     href="/auth"
-                    className="tap-sm inline-flex min-h-7.5 items-center gap-1.5 rounded-full border border-neutral-200/90 bg-white/80 px-3 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent"
+                    className="tap-sm inline-flex min-h-7.5 items-center gap-1 rounded-full border border-neutral-200/90 bg-white/80 px-2 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent"
                   >
                     <LogIn size={11} aria-hidden="true" />
-                    <span>Sign in to save your place</span>
+                    <span>Sign in</span>
                   </Link>
                 )}
               </div>

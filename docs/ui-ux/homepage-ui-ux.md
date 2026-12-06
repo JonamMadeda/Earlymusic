@@ -153,9 +153,9 @@ When data is loaded and the catalogue is non-empty, the hero shows one compact m
 - **"N recently added"** anchor to `#newest-songs`
 - **"Continue Listening"** anchor to `#recently-played` when real history exists
 - **"Standouts"** link to `/library?tab=standouts`
-- **"Sign in to save your place"** when signed out
+- **"Sign in"** when signed out
 
-The row is intentionally understated (`text-xs`, neutral-500) so it supports rather than competes with the primary CTA. The anchors use a 34px minimum target via `.tap-sm`.
+The row is intentionally understated (`text-xs`, neutral-500) so it supports rather than competes with the primary CTA. The anchors use a 34px minimum target via `.tap-sm`. Chip padding and gaps stay tight (`px-2`, `gap-1`) so the whole row fits on one line down to 360px — wrapping to a second row doubled this block's height in the hero.
 
 ---
 

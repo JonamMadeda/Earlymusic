@@ -281,6 +281,16 @@ describe("homepage shelf headings", () => {
     expect(source).toContain('aria-label="Filter Curated for You"');
     expect(source).toContain("scrollable worship sessions");
   });
+
+  it("keeps the stats chip row on one line on phones", () => {
+    // "Sign in to save your place" alone was 190px wide — wider than a
+    // 360px phone's 296px inner column — so the row always wrapped to a
+    // second line and doubled this block's height in the hero.
+    expect(hero).not.toContain("Sign in to save your place");
+    expect(hero).toContain("<span>Sign in</span>");
+    expect(hero).toContain("px-2 py-1 text-xs");
+    expect(hero).toContain("flex flex-wrap items-center gap-1\"");
+  });
 });
 
 describe("standouts pool", () => {
