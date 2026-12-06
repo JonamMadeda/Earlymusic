@@ -163,6 +163,10 @@ export const AuthProvider = ({ children }) => {
   const [roleLoading, setRoleLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [authError, setAuthError] = useState(null);
+  // A session check that never got an answer says nothing about the session:
+  // the browser is offline or the connection died. It is surfaced as the
+  // header's quiet Offline tag rather than a full-width error banner.
+  const [connectionLost, setConnectionLost] = useState(false);
   const userId = user?.id;
   const signedIn = Boolean(user);
 
@@ -247,21 +251,34 @@ export const AuthProvider = ({ children }) => {
       try {
         const res = await fetchSession(isCurrent);
         if (!res || !isCurrent()) return;
+        // Any answer at all means the connection works again.
+        setConnectionLost(false);
         if (res.status === 401) {
           await invalidateSession(false);
           return;
         }
-        if (!res.ok) throw new Error("Unable to verify session");
+        if (!res.ok) {
+          const error = new Error("Unable to verify session");
+          // Tells the catch below that the server answered: a real failure
+          // worth the alert, as opposed to a request that never landed.
+          error.serverAnswered = true;
+          throw error;
+        }
         const { user: u } = await res.json();
         if (!isCurrent()) return;
         const committedGeneration = await commitUser(u, generation);
         if (committedGeneration === null) return;
         generation = committedGeneration;
         await refreshRole(u, generation);
-      } catch {
+      } catch (error) {
         // Network/5xx: the cookie may still be fine. Don't clear anything,
-        // just tell the UI to show a retry prompt instead of a white screen.
-        if (isCurrent()) setAuthError("We couldn't verify your session. Check your connection and try again.");
+        // just tell the UI to retry instead of white-screening. fetchSession
+        // only throws when no answer came back, so that case is a
+        // connectivity state: a quiet Offline tag, not an alert.
+        if (isCurrent()) {
+          if (error?.serverAnswered) setAuthError("We couldn't verify your session. Check your connection and try again.");
+          else setConnectionLost(true);
+        }
       } finally {
         if (isCurrent()) {
           setLoading(false);
@@ -281,6 +298,8 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await fetchSession(isCurrent);
       if (!res || !isCurrent()) return null;
+      // Any answer at all means the connection works again.
+      setConnectionLost(false);
       if (res.status === 401) {
         await invalidateSession(true);
         return null;
@@ -294,6 +313,8 @@ export const AuthProvider = ({ children }) => {
       setRoleLoading(false);
       return u;
     } catch {
+      // Same as bootstrap: no answer came back, so the connection is down.
+      if (isCurrent()) setConnectionLost(true);
       return null;
     }
   }, [invalidateSession, commitUser, refreshRole]);
@@ -306,9 +327,10 @@ export const AuthProvider = ({ children }) => {
 
   // A failed bootstrap leaves `signedIn` false, so the focus/visibility
   // revalidation below never runs. Retry when the listener returns to the tab
-  // so the banner can clear itself instead of waiting for a manual refresh.
+  // so the banner and the Offline tag can clear themselves instead of waiting
+  // for a manual refresh.
   useEffect(() => {
-    if (!authError) return;
+    if (!authError && !connectionLost) return;
     const retry = () => {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
       void refreshUser();
@@ -319,7 +341,7 @@ export const AuthProvider = ({ children }) => {
       window.removeEventListener("focus", retry);
       document.removeEventListener("visibilitychange", retry);
     };
-  }, [authError, refreshUser]);
+  }, [authError, connectionLost, refreshUser]);
 
   useEffect(() => {
     if (!userId) { setProfile(null); return; }
@@ -520,7 +542,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, isAdmin, roleLoading, sessionExpired, setSessionExpired, authError, signIn, signUp, changePassword, signOut, updateProfile, refreshUser }}>
+    <AuthContext.Provider value={{ user, profile, loading, isAdmin, roleLoading, sessionExpired, setSessionExpired, authError, connectionLost, signIn, signUp, changePassword, signOut, updateProfile, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

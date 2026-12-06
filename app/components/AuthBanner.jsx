@@ -8,12 +8,15 @@ import { useOnlineStatus } from "@/lib/useOnlineStatus";
 
 // Shown when an API call discovers the session is dead. The alternative is
 // failing silently, which is how users end up half-signed-out.
+// Connectivity is not a session problem: when the browser is offline, or the
+// session check never got an answer, the header's small Offline tag says it
+// quietly and this banner stays out of the way.
 export default function AuthBanner() {
-  const { sessionExpired, setSessionExpired, authError } = useAuth();
+  const { sessionExpired, setSessionExpired, authError, connectionLost } = useAuth();
   const pathname = usePathname();
   const isOnline = useOnlineStatus();
 
-  if (!isOnline || (!sessionExpired && !authError)) return null;
+  if (!isOnline || connectionLost || (!sessionExpired && !authError)) return null;
 
   if (authError) {
     return (

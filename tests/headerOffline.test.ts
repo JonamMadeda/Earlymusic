@@ -2,24 +2,34 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // The offline indicator used to be a pill inside the header's control cluster,
-// where it cost ~101px and shoved the Sign in button leftward on a 411px screen.
-// It is now its own row under the bar. These guards keep it there.
+// where it cost ~101px and shoved the Sign in button leftward on a 411px screen,
+// then a full-width strip that covered the top of every page. It is now a small
+// tag inside the bar itself. These guards keep it there.
 const header = readFileSync(new URL("../app/components/Header.jsx", import.meta.url), "utf8");
 
 describe("offline indicator", () => {
-  it("renders the status row, and nowhere else", () => {
+  it("renders one small tag, shared by both bar layouts", () => {
     expect(header.match(/CloudOff/g)).toHaveLength(2); // import + the one glyph
     expect(header).toMatch(/role="status"/);
+    expect(header).toContain("const offlineTag =");
+    expect(header.match(/\{offlineTag\}/g)).toHaveLength(2);
   });
 
-  it("does not put the state inside the control cluster", () => {
-    // The cluster ends where the status row's comment begins; slicing to
-    // </header> would include the row itself and prove nothing.
+  it("does not take over the top of the page", () => {
+    // The old state was a full-width strip under the bar.
+    expect(header).not.toContain("downloaded songs are available");
+    expect(header).not.toMatch(/border-t border-amber-200/);
+    expect(header).toMatch(/rounded-full border border-amber-200 bg-amber-50/);
+  });
+
+  it("keeps the state out of the control cluster", () => {
     const start = header.indexOf("{showSignIn &&");
-    const cluster = header.slice(start, header.indexOf("Offline is a state of the whole app"));
+    const end = header.indexOf("</nav>", start);
+    const cluster = header.slice(start, end);
     expect(cluster.length, "cluster slice not found").toBeGreaterThan(0);
     expect(cluster).not.toMatch(/isOnline/);
     expect(cluster).not.toMatch(/CloudOff/);
+    expect(cluster).not.toMatch(/offlineTag/);
   });
 
   it("stays still, because a permanent warning should not animate forever", () => {
@@ -27,9 +37,7 @@ describe("offline indicator", () => {
     expect(header).not.toMatch(/uppercase tracking-wider/);
   });
 
-  it("offers a full navigation to downloads without claiming playback is active", () => {
-    expect(header).toContain('href="/library?tab=downloads"');
-    expect(header).toContain("downloaded songs are available");
+  it("never claims playback is active, and keeps sign-in online-only", () => {
     expect(header).not.toContain("playing from");
     expect(header).toMatch(/showSignIn = isOnline &&/);
   });

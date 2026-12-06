@@ -168,12 +168,17 @@ describe("confirmed auth invalidation", () => {
     await frame.flush();
     expect(state().user).toBeNull();
     expect(state().loading).toBe(false);
+    // No answer came back: a connectivity state, not a session error, so the
+    // header shows its quiet Offline tag instead of the verify alert.
+    expect(state().connectionLost).toBe(true);
+    expect(state().authError).toBeNull();
     expect(storage.get("lumbo_downloaded_songs")).toBe("a");
     expect(cacheStorage.delete).not.toHaveBeenCalled();
     fetchMock.mockImplementation(defaultFetch);
     windowTarget.dispatchEvent(new Event("online"));
     await frame.flush();
     expect(state().user).toEqual(A);
+    expect(state().connectionLost).toBe(false);
     expect(state().authError).toBeNull();
     expect(storage.get("lumbo_downloaded_songs")).toBe("a");
     expect(cacheStorage.delete).not.toHaveBeenCalled();
@@ -191,6 +196,8 @@ describe("confirmed auth invalidation", () => {
     await frame.flush();
     expect(state().user).toEqual(A);
     expect(state().isAdmin).toBe(true);
+    // A rejected request never reached the server; a 503 did.
+    expect(state().connectionLost).toBe(failure === "network");
     expect(storage.get("lumbo_downloaded_songs")).toBe("a");
     expect(cacheStorage.delete).not.toHaveBeenCalled();
   });
@@ -317,6 +324,18 @@ describe("transient session checks", () => {
     expect(state().authError).toBeNull();
     expect(storage.get("lumbo_downloaded_songs")).toBe("a");
     expect(meCalls()).toBe(2);
+  });
+
+  it("keeps the verify alert for a server that keeps answering, and no offline tag", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockResolvedValue(reply({}, 503));
+    seedPrivate();
+    await mountWithTimers();
+    expect(state().user).toBeNull();
+    expect(state().loading).toBe(false);
+    expect(state().authError).toMatch(/couldn't verify your session/);
+    expect(state().connectionLost).toBe(false);
+    expect(cacheStorage.delete).not.toHaveBeenCalled();
   });
 
   it("keeps a signed-in listener through a transient lookup miss on refresh", async () => {

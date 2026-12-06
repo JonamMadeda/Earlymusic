@@ -25,8 +25,22 @@ const Header = () => {
   const isApple = useSyncExternalStore(subscribePlatform, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
   const shortcut = isApple ? "⌘ K" : "Ctrl K";
   const isHomePage = pathname === "/";
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, connectionLost } = useAuth();
   const showSignIn = isOnline && !authLoading && !user && pathname !== "/auth";
+  // Being offline is obvious; the bar only has to say it. A small tag inside
+  // the existing row, not a full-width strip that covers the top of the page.
+  // The word hides below 400px, where the sign-in cluster needs the room.
+  const isOffline = !isOnline || Boolean(connectionLost);
+  const offlineTag = isOffline ? (
+    <span
+      role="status"
+      aria-label="Offline"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 sm:px-2"
+    >
+      <CloudOff size={12} aria-hidden="true" className="shrink-0" />
+      <span className="hidden min-[400px]:inline">Offline</span>
+    </span>
+  ) : null;
   const sectionName = sectionNames[pathname?.split("/")[1]] || "Luumbo";
   const isAccountPage = pathname === "/account" || pathname?.startsWith("/account/");
   const accountName = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ");
@@ -49,12 +63,13 @@ const Header = () => {
         <div className="mx-auto flex min-h-11 items-center justify-between gap-3 px-3 py-1.5 sm:px-6 md:min-h-14 md:px-8 md:py-2.5">
           {isHomePage ? (
             <>
-              <div className="flex min-w-0 flex-1 items-center">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 md:gap-3">
                 <Link href="/" aria-label="Luumbo home" className="tap-sm inline-flex h-8.5 shrink-0 items-center rounded-md md:hidden">
                   <span className="text-[18px] leading-none font-bold tracking-tight text-neutral-900">
                     Luumbo
                   </span>
                 </Link>
+                {offlineTag}
                 <button
                   type="button"
                   aria-haspopup="dialog"
@@ -93,23 +108,14 @@ const Header = () => {
               </nav>
             </>
           ) : (
-            <div className="flex min-w-0 flex-1 items-center">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <span className="truncate text-[17px] font-bold leading-tight tracking-tight text-neutral-900 md:text-sm md:font-semibold md:leading-normal md:text-neutral-600">
                 {pageTitle}
               </span>
+              {offlineTag}
             </div>
           )}
         </div>
-        {/* Offline is a state of the whole app, separate from navigation. */}
-        {!isOnline && (
-          <div role="status" className="flex items-center gap-2 border-t border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 sm:px-6 md:px-8">
-            <CloudOff size={14} aria-hidden="true" className="shrink-0" />
-            <span className="min-w-0 flex-1">Offline — downloaded songs are available.</span>
-            <Link href="/library?tab=downloads" className="tap-sm inline-flex shrink-0 items-center rounded-lg px-2 font-bold underline underline-offset-2">
-              Downloads
-            </Link>
-          </div>
-        )}
       </header>
       {isSearchOpen && <GlobalSearchModal isOpen onClose={() => setIsSearchOpen(false)} />}
     </>
