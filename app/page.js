@@ -517,15 +517,17 @@ const SectionBlock = ({ id, title, subtitle = null, icon: Icon, items, onPlay, c
           <span aria-hidden="true" className="h-px w-2 shrink-0" />
         </div>
         {/* Soft edge fades hint that the rail continues; each only appears
-            when there is more to scroll in that direction. */}
+            when there is more to scroll in that direction. The rail bleeds
+            `-mx-1.5` past this wrapper, so the fades must reach the same
+            6px or a sliver of un-faded card shows at the clip edge. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-1 -top-2 -bottom-2 w-6 bg-gradient-to-r from-white to-white/0 transition-opacity duration-200"
+          className="pointer-events-none absolute -left-1.5 -top-2 -bottom-2 w-6 bg-gradient-to-r from-white to-white/0 transition-opacity duration-200"
           style={{ opacity: edges.left ? 1 : 0 }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-1 -top-2 -bottom-2 w-6 bg-gradient-to-l from-white to-white/0 transition-opacity duration-200"
+          className="pointer-events-none absolute -right-1.5 -top-2 -bottom-2 w-6 bg-gradient-to-l from-white to-white/0 transition-opacity duration-200"
           style={{ opacity: edges.right ? 1 : 0 }}
         />
       </div>

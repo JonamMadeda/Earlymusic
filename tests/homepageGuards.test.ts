@@ -49,6 +49,17 @@ describe("rail scroll arrows", () => {
     expect(rail).toContain("e.preventDefault()");
     expect(rail).toContain('matches ? "instant" : "smooth"');
   });
+
+  it("reaches the fades to the rail's clip edge, so no un-faded sliver shows", () => {
+    const rail = source.slice(source.indexOf("const SectionBlock"), source.indexOf("export default function Home"));
+    // The rail bleeds -mx-1.5 (6px) past its wrapper; the fades used to stop
+    // at -left-1/-right-1 (4px), leaving 2px of card artwork past the white.
+    expect(rail).toContain("-mx-1.5 -my-2");
+    expect(rail).toContain("-left-1.5 -top-2 -bottom-2");
+    expect(rail).toContain("-right-1.5 -top-2 -bottom-2");
+    expect(rail).not.toContain("-left-1 ");
+    expect(rail).not.toContain("-right-1 ");
+  });
 });
 
 describe("homepage active song motion", () => {
