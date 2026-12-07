@@ -1628,7 +1628,7 @@ const Player = () => {
                 <VinylArtwork
                   title={song.title}
                   isPlaying={isPlaying}
-                  sizeClassName="w-[clamp(8.5rem,26vh,16rem)] md:w-[clamp(14rem,38vh,20rem)]"
+                  sizeClassName="w-[clamp(10rem,32vh,17rem)] md:w-[clamp(14rem,38vh,20rem)]"
                 />
               </div>
             )}
@@ -1648,14 +1648,14 @@ const Player = () => {
               </section>
             )}
 
-            <div className="full-player-controls mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] w-auto min-w-0 shrink-0 rounded-[1.75rem] border border-white/10 bg-gradient-to-br from-white/[0.09] via-white/[0.045] to-white/[0.02] p-3 shadow-[0_24px_64px_-32px_rgba(0,0,0,0.85)] ring-1 ring-inset ring-white/5 backdrop-blur-2xl sm:mx-6 sm:rounded-[2rem] sm:p-5 md:mx-0 md:mb-0 md:w-full md:max-w-lg md:justify-self-center md:p-6">
-              <div className="mb-3 sm:mb-4 md:mb-6">
+            <div className="full-player-controls mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] w-auto min-w-0 shrink-0 rounded-[1.5rem] border border-transparent bg-transparent p-3 shadow-none backdrop-blur-none sm:mx-6 sm:p-4 md:mx-0 md:mb-0 md:w-full md:max-w-lg md:justify-self-center md:rounded-[1.75rem] md:border-white/[0.09] md:bg-[#111a2b]/75 md:shadow-[0_18px_48px_-30px_rgba(0,0,0,0.8)] md:p-6 md:backdrop-blur-xl">
+              <div className="mb-2 sm:mb-3 md:mb-6">
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <h2 id="player-title" title={song.title} className="line-clamp-2 break-words text-xl font-bold leading-tight tracking-tight text-white sm:text-2xl md:text-3xl">
+                    <h2 id="player-title" title={song.title} className="line-clamp-2 break-words text-lg font-bold leading-tight tracking-tight text-white sm:text-xl md:text-3xl">
                       {song.title}
                     </h2>
-                    <p title={song.author} className="mt-1 line-clamp-1 break-words text-[13px] leading-relaxed text-white/60 sm:text-sm">
+                    <p title={song.author} className="mt-0 line-clamp-1 break-words text-xs leading-5 text-white/60 sm:text-sm">
                       {song.author}
                     </p>
                   </div>
@@ -1701,7 +1701,7 @@ const Player = () => {
               <div>
                 <SeekBar audioRef={audioRef} duration={duration} onSeek={handleSeek} />
 
-                <div className="player-transport mx-auto flex w-full max-w-sm items-center justify-between gap-1 py-2 sm:gap-2">
+                <div className="player-transport mx-auto flex w-full max-w-sm items-center justify-between gap-1 py-1 sm:gap-2 sm:py-2">
                   <button
                     type="button"
                     aria-label="Toggle shuffle"
@@ -1720,21 +1720,21 @@ const Player = () => {
                     onClick={onPlayPrevious}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/80 transition active:scale-90 hover:text-white"
                   >
-                    <SkipBack size={26} fill="currentColor" />
+                    <SkipBack size={22} fill="currentColor" />
                   </button>
 
                   <button
                     type="button"
                     aria-label={isBusy ? "Loading" : isPlaying ? "Pause" : "Play"}
                     onClick={togglePlay}
-                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-white via-white to-[#d8e2f0] text-[#0f172a] shadow-[0_0_0_6px_rgba(255,255,255,0.045),0_18px_40px_-18px_rgba(2,6,23,0.9)] ring-1 ring-white/60 transition active:scale-95 hover:scale-105 sm:h-16 sm:w-16"
+                    className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-white via-white to-[#d8e2f0] text-[#0f172a] shadow-[0_0_0_5px_rgba(255,255,255,0.045),0_14px_32px_-18px_rgba(2,6,23,0.9)] ring-1 ring-white/60 transition active:scale-95 hover:scale-105 sm:h-14 sm:w-14"
                   >
                     {isBusy ? (
                       <BusySpinner size={26} />
                     ) : isPlaying ? (
-                      <Pause size={28} fill="currentColor" />
+                      <Pause size={24} fill="currentColor" />
                     ) : (
-                      <Play size={28} fill="currentColor" className="ml-1" />
+                      <Play size={24} fill="currentColor" className="ml-1" />
                     )}
                   </button>
 
@@ -1744,7 +1744,7 @@ const Player = () => {
                     onClick={onPlayNext}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/80 transition active:scale-90 hover:text-white"
                   >
-                    <SkipForward size={26} fill="currentColor" />
+                    <SkipForward size={22} fill="currentColor" />
                   </button>
 
                   <button
@@ -1763,7 +1763,7 @@ const Player = () => {
                 {/* Bottom utilities: one row at every width. The volume slider
                     is the only flexible part, so a narrow phone shortens the
                     track instead of pushing the buttons onto a second line. */}
-                <div className="player-utilities mx-auto flex w-full max-w-md flex-nowrap items-center justify-between gap-3 pt-2">
+                <div className="player-utilities mx-auto flex w-full max-w-md flex-nowrap items-center justify-between gap-2 pt-1 sm:gap-3 sm:pt-2">
                   <div className="flex min-w-0 flex-1 items-center gap-1">
                     <button
                       type="button"
@@ -1802,7 +1802,7 @@ const Player = () => {
                       aria-controls="player-queue"
                       aria-pressed={showQueue}
                       onClick={() => setShowQueue(!showQueue)}
-                      className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition ${
+                      className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                         showQueue ? "bg-white text-[#0f172a]" : "bg-white/10 text-white/80 hover:bg-white/20 hover:text-white"
                       }`}
                     >

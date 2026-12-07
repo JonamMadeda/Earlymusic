@@ -9,7 +9,7 @@ import {
   Gauge,
   ListPlus,
   Loader2,
-  MoreHorizontal,
+  MoreVertical,
   Plus,
   Share2,
   Trash2,
@@ -208,17 +208,17 @@ const SongOverflowMenu = ({
           setView("menu");
           setError("");
         }}
-        className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
+        className={`tap-sm flex h-9 w-9 items-center justify-center rounded-full border transition ${
           open
             ? dark
-              ? "bg-white/15 text-white"
-              : "bg-neutral-200 text-neutral-900"
+              ? "border-white/10 bg-white/15 text-white"
+              : "border-neutral-200 bg-neutral-200 text-neutral-900"
             : dark
-              ? "text-white/60 hover:bg-white/10 hover:text-white"
-              : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+              ? "border-white/10 bg-white/5 text-white/80 hover:bg-white/10 hover:text-white"
+              : "border-neutral-200 bg-white text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
         }`}
       >
-        <MoreHorizontal size={20} />
+        <MoreVertical size={18} />
       </button>
 
       {open && (
