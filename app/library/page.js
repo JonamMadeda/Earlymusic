@@ -706,10 +706,6 @@ function LibraryContent() {
   const standoutsTablistRef = useRef(null);
   const standoutsTabRefs = useRef([]);
   const [mainTabsOverflow, setMainTabsOverflow] = useState({ left: false, right: false });
-  const [standoutsTabsOverflow, setStandoutsTabsOverflow] = useState({
-    left: false,
-    right: false,
-  });
   const downloadListRowRef = useRef(null);
   const [downloadRailBox, setDownloadRailBox] = useState(null);
   const [jumpDownloadLetter, setJumpDownloadLetter] = useState(null);
@@ -720,12 +716,16 @@ function LibraryContent() {
     saved: savedSongs.length,
   };
   const showTabCounts = isOnline && !!user && !loading;
+  const standoutCounts = {
+    highlights: highlights.filter((item) => item.song).length,
+    picks: picksQueue.length,
+    top: topSongs.length,
+  };
 
   // A hidden scrollbar gives no clue that a tab strip continues. Track the
   // right edge so the fade appears only when tabs are hidden.
   const measureTabs = useCallback(() => {
     measureTabOverflow(tablistRef.current, setMainTabsOverflow);
-    measureTabOverflow(standoutsTablistRef.current, setStandoutsTabsOverflow);
   }, []);
 
   const scrollActiveTabIntoView = (element, index) => {
@@ -996,10 +996,17 @@ function LibraryContent() {
     }
 
     if (activeTab === "standouts") {
+      const count = standoutCounts[standoutsSubTab];
+      const countLabel = standoutsSubTab === "picks" ? "picks" : standoutsSubTab === "top" ? "songs" : "highlights";
       return (
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="section-title">Standouts</h2>
+            {count > 0 && (
+              <p className="mt-0.5 text-xs font-medium text-neutral-500">
+                {count} {countLabel}
+              </p>
+            )}
           </div>
           {user && isOnline && (
             <ActionMenu
@@ -1026,13 +1033,13 @@ function LibraryContent() {
           <div className="mt-2 md:mt-2.5">{libraryHeader}</div>
         )}
 
-        <div className={`relative ${libraryHeader ? "mt-5 md:mt-6" : "mt-2 md:mt-2.5"}`}>
+        <div className={`relative sticky top-0 z-20 -mx-3 bg-white/95 px-3 py-2 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none ${libraryHeader ? "mt-3 sm:mt-4" : "mt-2 md:mt-2.5"}`}>
           <div
             ref={tablistRef}
             role="tablist"
             aria-label="Library collections"
             onScroll={measureTabs}
-            className="inline-flex w-auto max-w-full scroll-mt-4 flex-nowrap items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:overflow-x-visible"
+            className="inline-flex w-auto max-w-full scroll-mt-4 flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:gap-2 sm:overflow-x-visible"
           >
             {tabs.map((tab, idx) => {
               const isActive = activeTab === tab.key;
@@ -1050,7 +1057,7 @@ function LibraryContent() {
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => selectMainTab(tab.key)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`tap-sm inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition ${
+                  className={`tap-sm inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-semibold transition sm:px-3.5 ${
                     isActive
                       ? "border-accent bg-accent text-white"
                       : "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:text-neutral-900"
@@ -1098,7 +1105,7 @@ function LibraryContent() {
           />
         </div>
 
-        <div className="mt-4 md:mt-5">
+        <div className="mt-3 sm:mt-4 md:mt-5">
           {activeTab === "downloads" && (
             <div
               role="tabpanel"
@@ -1110,6 +1117,8 @@ function LibraryContent() {
                 <EmptyState
                   icon={Download}
                   title="No downloaded songs"
+                  description="Download songs to keep listening when you’re offline."
+                  compact
                   action={
                     isOnline ? (
                       <Link href="/songs" className="btn-primary min-h-9 px-4 py-2 text-xs">
@@ -1133,7 +1142,7 @@ function LibraryContent() {
                           {downloading.map((song) => (
                             <div
                               key={`dl-${song.id}`}
-                              className="group relative flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left opacity-80 transition-colors duration-150 sm:px-3 sm:py-2.5 sm:gap-3.5"
+                              className="group relative flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left opacity-80 transition-colors duration-150 sm:gap-3.5 sm:px-3"
                             >
                               <div className="relative shrink-0">
                                 <SongAvatar title={song.title} variant="mono" size="md" />
@@ -1180,7 +1189,7 @@ function LibraryContent() {
                               return (
                                 <div
                                   key={song.id}
-                                  className={`group relative flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors duration-150 sm:px-3 sm:py-2.5 sm:gap-3.5 ${
+                                  className={`group relative flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors duration-150 sm:gap-3.5 sm:px-3 ${
                                     isActive ? "bg-accent/[0.07]" : "hover:bg-neutral-50 active:bg-neutral-100"
                                   }`}
                                 >
@@ -1359,6 +1368,8 @@ function LibraryContent() {
                         <EmptyState
                           icon={Heart}
                           title="No liked songs yet"
+                          description="Save favorites as you browse songs to find them here."
+                          compact
                           action={
                             <Link href="/songs" className="btn-primary min-h-9 px-4 py-2 text-xs">
                               Discover songs
@@ -1418,14 +1429,13 @@ function LibraryContent() {
                   {/* Standouts — top, picks, and highlights */}
                   {activeTab === "standouts" && (
                     <div>
-                      <div className="mb-3 flex flex-wrap items-center gap-2">
-                        <div className="relative inline-flex max-w-full min-w-0">
+                      <div className="mb-3 inline-flex max-w-full rounded-xl bg-neutral-100/80 p-1">
+                        <div className="inline-flex max-w-full min-w-0 rounded-xl">
                           <div
                             ref={standoutsTablistRef}
                             role="tablist"
                             aria-label="Standouts views"
-                            onScroll={measureTabs}
-                            className="inline-flex w-auto max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
+                            className="inline-flex w-auto max-w-full flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar"
                           >
                           {standoutsTabs.map((tab, idx) => {
                             const isActive = standoutsSubTab === tab.key;
@@ -1446,10 +1456,10 @@ function LibraryContent() {
                                   markStandoutsSubTabSeen(tab.key);
                                 }}
                                 onKeyDown={(e) => handleStandoutsTabKeyDown(e, idx)}
-                                className={`tap-sm inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition ${
+                                className={`tap-sm inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition ${
                                   isActive
-                                    ? "border-accent bg-accent text-white"
-                                    : "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:text-neutral-900"
+                                    ? "border-white bg-white text-accent shadow-sm"
+                                    : "border-transparent bg-transparent text-neutral-500 hover:bg-white/70 hover:text-neutral-800"
                                 }`}
                               >
                                 <tab.icon size={13} className="shrink-0" aria-hidden="true" />
@@ -1459,23 +1469,6 @@ function LibraryContent() {
                           })}
                           </div>
 
-                          <div
-                            aria-hidden="true"
-                            className={`pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-white to-white/0 transition-opacity ${
-                              standoutsTabsOverflow.left ? "opacity-100" : "opacity-0"
-                            }`}
-                          />
-                          <div
-                            aria-hidden="true"
-                            className={`pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white to-white/0 transition-opacity ${
-                              standoutsTabsOverflow.right ? "opacity-100" : "opacity-0"
-                            }`}
-                          />
-                          {standoutsTabsOverflow.right && (
-                            <p className="absolute left-0 top-full mt-1 whitespace-nowrap text-[10px] font-medium text-neutral-400">
-                              Swipe for more views
-                            </p>
-                          )}
                         </div>
                       </div>
                     {/* Most listened — this user's top 10 by play count */}
@@ -1516,7 +1509,7 @@ function LibraryContent() {
                                         setActiveSong(song, topSongs);
                                       }
                                     }}
-                                    className="group flex w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-neutral-50 active:bg-neutral-100"
+                                    className="group flex min-h-[60px] w-full cursor-pointer items-center gap-3 px-2 py-2.5 text-left transition-colors duration-150 hover:bg-neutral-50 active:bg-neutral-100 sm:gap-3.5 sm:px-3"
                                   >
                                     <span
                                       className={`w-5 shrink-0 text-center text-xs font-bold tabular-nums ${
@@ -1549,8 +1542,10 @@ function LibraryContent() {
                           </>
                         ) : (
                           <EmptyState
+                            compact
                             icon={Trophy}
                             title="No plays counted yet"
+                            description="Your most-played songs will appear here as you listen."
                             action={
                               <Link href="/songs" className="btn-primary min-h-9 px-4 py-2 text-xs">
                                 Discover songs
@@ -1865,7 +1860,12 @@ function LibraryContent() {
                       )}
 
                       {playlists.length === 0 ? (
-                        <EmptyState icon={ListMusic} title="No playlists yet" />
+                        <EmptyState
+                          compact
+                          icon={ListMusic}
+                          title="No playlists yet"
+                          description="Create a playlist to group songs for any moment."
+                        />
                       ) : (
                         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                           {playlists.map((pl) => {
@@ -1889,7 +1889,7 @@ function LibraryContent() {
                                     router.push(`/playlists/${pl.id}`);
                                   }
                                 }}
-                                className="group relative flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-white p-3.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md"
+                                className="group relative flex cursor-pointer items-start gap-3 rounded-xl border border-neutral-200 bg-white p-3 text-left shadow-xs transition-colors duration-150 hover:border-neutral-300 hover:bg-neutral-50/50"
                               >
                                 <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-accent/10 bg-accent/[0.06] text-accent">
                                   <ListMusic size={20} />

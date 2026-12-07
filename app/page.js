@@ -516,17 +516,17 @@ const SectionBlock = ({ id, title, subtitle = null, icon: Icon, items, onPlay, c
               instead of ending flush against the right edge. */}
           <span aria-hidden="true" className="h-px w-2 shrink-0" />
         </div>
-        {/* Soft edge fades hint that the rail continues; each only appears
-            when there is more to scroll in that direction. Keep the fade
-            inside this wrapper so it meets the visible rail edge cleanly. */}
+        {/* The scroll rail bleeds 6px past this wrapper (`-mx-1.5`). Align
+            each fade's opaque edge with that extended clipping edge so no
+            uncovered sliver remains at either side. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-0 -top-2 -bottom-2 w-6 bg-gradient-to-r from-white to-white/0 transition-opacity duration-200"
+          className="pointer-events-none absolute -left-1.5 -top-2 -bottom-2 w-4 bg-gradient-to-r from-white to-white/0 transition-opacity duration-200"
           style={{ opacity: edges.left ? 1 : 0 }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-0 -top-2 -bottom-2 w-6 bg-gradient-to-l from-white to-white/0 transition-opacity duration-200"
+          className="pointer-events-none absolute -right-1.5 -top-2 -bottom-2 w-4 bg-gradient-to-l from-white to-white/0 transition-opacity duration-200"
           style={{ opacity: edges.right ? 1 : 0 }}
         />
       </div>
@@ -779,15 +779,6 @@ export default function Home() {
       .slice(0, railSize(sortedSongs.length, 12));
   }, [sortedSongs, featuredSongs, newestSongs, songIdsKey, sessionSeed]);
 
-  const standoutSong = useMemo(() => {
-    if (sortedSongs.length === 0) return null;
-    const rng = mulberry32(hashStr(`standouts-${songIdsKey}-${sessionSeed}`));
-    // The whole catalogue, not the 10 newest: sortedSongs is newest-first, so a
-    // capped pool left every older recording permanently out of Standouts once
-    // the library passed ten uploads.
-    return sortedSongs[Math.floor(rng() * sortedSongs.length)];
-  }, [songIdsKey, sessionSeed, sortedSongs]);
-
   const recommendedSongs = useMemo(() => {
     if (sortedSongs.length === 0) return [];
     let list = sortedSongs;
@@ -827,11 +818,8 @@ export default function Home() {
 
         <HomeHero
           songs={sortedSongs}
-          newestSongs={newestSongs}
           featuredSongs={featuredSongs}
-          standoutSong={standoutSong}
           onShuffleAll={shuffleAll}
-          isLoading={isLoading && sortedSongs.length === 0}
         />
 
         {/* --- MAIN CONTENT SECTIONS --- */}

@@ -1648,8 +1648,8 @@ const Player = () => {
               </section>
             )}
 
-            <div className="full-player-controls w-full min-w-0 shrink-0 px-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-2 sm:px-8 md:max-w-md md:justify-self-center md:px-0 md:pb-0 md:pt-0 lg:max-w-lg lg:rounded-[2rem] lg:border lg:border-white/10 lg:bg-gradient-to-br lg:from-white/[0.07] lg:via-white/[0.035] lg:to-white/[0.012] lg:p-6 lg:shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)] lg:ring-1 lg:ring-inset lg:ring-white/5 lg:backdrop-blur-2xl">
-              <div className="mb-4 md:mb-6">
+            <div className="full-player-controls mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] w-auto min-w-0 shrink-0 rounded-[1.75rem] border border-white/10 bg-gradient-to-br from-white/[0.09] via-white/[0.045] to-white/[0.02] p-3 shadow-[0_24px_64px_-32px_rgba(0,0,0,0.85)] ring-1 ring-inset ring-white/5 backdrop-blur-2xl sm:mx-6 sm:rounded-[2rem] sm:p-5 md:mx-0 md:mb-0 md:w-full md:max-w-lg md:justify-self-center md:p-6">
+              <div className="mb-3 sm:mb-4 md:mb-6">
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <h2 id="player-title" title={song.title} className="line-clamp-2 break-words text-2xl font-bold leading-tight tracking-tight text-white md:text-3xl">
@@ -1701,7 +1701,7 @@ const Player = () => {
               <div>
                 <SeekBar audioRef={audioRef} duration={duration} onSeek={handleSeek} />
 
-                <div className="player-transport mx-auto flex w-full max-w-sm items-center justify-between gap-2 py-2">
+                <div className="player-transport mx-auto flex w-full max-w-sm items-center justify-between gap-1 py-2 sm:gap-2">
                   <button
                     type="button"
                     aria-label="Toggle shuffle"

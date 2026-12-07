@@ -290,8 +290,22 @@ input[type="range"].seek-bar {
 .player-surface {
   background-color: #0b1120;
   background-image:
+    radial-gradient(34rem 30rem at 12% 48%, rgba(72, 103, 150, 0.18), transparent 70%),
+    radial-gradient(30rem 28rem at 92% 82%, rgba(70, 94, 137, 0.15), transparent 72%),
     radial-gradient(130% 85% at 50% -15%, rgba(72, 103, 150, 0.24), transparent 58%),
     linear-gradient(150deg, #0f172a 0%, #0d1628 38%, #0b1120 72%, #0b1120 100%);
+}
+
+.player-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.55;
+  background-image:
+    linear-gradient(115deg, transparent 12%, rgba(255, 255, 255, 0.025) 48%, transparent 82%),
+    radial-gradient(ellipse at 50% 100%, rgba(17, 31, 55, 0.42), transparent 58%);
 }
 
 /* Dark gradients band on 8-bit displays, and this one covers the whole screen.
@@ -371,7 +385,8 @@ input[type="range"].seek-bar {
   .full-player-controls {
     max-width: 28rem;
     justify-self: center;
-    padding: 0 0 env(safe-area-inset-bottom, 0px);
+    margin-bottom: 0;
+    padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
   }
 
   .full-player-controls > div:first-child {

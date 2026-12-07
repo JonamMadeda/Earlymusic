@@ -7,16 +7,13 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Copy,
-  LogIn,
   Moon,
   Pause,
   Play,
   Quote,
   Shuffle,
   Sparkles,
-  Star,
   Sun,
   Sunrise,
 } from "lucide-react";
@@ -25,8 +22,6 @@ import { useAuth } from "../context/AuthContext";
 import { useNotificationFeed } from "@/lib/notificationFeed";
 import { normalizeNotificationId, normalizeNotificationKind } from "@/lib/notifications";
 import { getWorshipSeason } from "@/lib/worshipSeason";
-import { homepageLengthLabel } from "@/lib/timeFormat";
-import { prefetchSongAudio } from "@/lib/prefetchAudio";
 import { initialLetter } from "./SongAvatar";
 
 const verses = [
@@ -44,31 +39,7 @@ const greetingFor = (hour) => {
   return { text: "Good evening", icon: Moon };
 };
 
-const addedLabel = (dateStr, now) => {
-  const created = Date.parse(dateStr);
-  if (!Number.isFinite(created) || now == null) return "Just added";
-  const diff = now - created;
-  if (diff < 0) return "Just added";
-  const days = Math.floor(diff / 86_400_000);
-  if (days <= 0) return "Added today";
-  if (days === 1) return "Added yesterday";
-  if (days < 7) return `Added ${days} days ago`;
-  return "Recently added";
-};
-
-// Keep the returning-listener line descriptive: the song's own category
-// (Worship, Praise) and length are the useful cues.
-const recentlyPlayedMeta = (song) => {
-  const category = (song?.category || "").trim();
-  const length = homepageLengthLabel(song);
-  const parts = [category, length].filter(Boolean);
-  if (parts.length) return ` · ${parts.join(" · ")}`;
-  return song?.author ? ` — ${song.author}` : "";
-};
-
-// These are plain render helpers, not components: the hero is a single
-// surface, and calling them inline keeps the whole tree visible to tests that
-// walk page.js without a DOM.
+// Plain render helpers keep the hero's small UI tree easy to follow.
 const heroArtwork = ({ title }) => (
   <div
     aria-hidden="true"
@@ -77,53 +48,6 @@ const heroArtwork = ({ title }) => (
     {initialLetter(title)}
   </div>
 );
-
-const standoutCard = ({ song, onPlay }) => {
-  const length = homepageLengthLabel(song);
-  const posture = (song.category || "").trim() || "Worship";
-
-  return (
-    <div className="rounded-xl border border-accent/10 bg-white/80 p-3 shadow-2xs sm:p-4">
-      <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase leading-none tracking-wider text-neutral-500">
-        <span className="flex items-center gap-1.5">
-          <Star size={11} className="text-accent" aria-hidden="true" />
-          Standout Song
-        </span>
-        <Link
-          href="/library?tab=standouts"
-          className="text-[10px] font-semibold normal-case tracking-normal text-neutral-500 transition hover:text-accent"
-        >
-          View all
-        </Link>
-        {length && (
-          <span className="flex items-center gap-1 font-semibold tabular-nums text-neutral-600">
-            <Clock size={10} aria-hidden="true" />
-            {length}
-          </span>
-        )}
-      </div>
-      <div className="mt-2.5 flex min-w-0 items-center gap-3 sm:mt-3">
-        {heroArtwork({ title: song.title })}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold leading-5 tracking-tight text-neutral-900">{song.title}</p>
-          <p className="mt-0.5 truncate text-xs leading-4 text-neutral-500">
-            <span className="font-medium text-accent">{posture}</span>
-            <span className="sr-only"> by {song.author || "Unknown artist"}</span>
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onPlay}
-          onMouseEnter={() => prefetchSongAudio(song)}
-          aria-label={`Play ${song.title}`}
-          className="tap-sm flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent text-white shadow-xs transition hover:bg-accent/90 active:scale-95"
-        >
-          <Play size={14} fill="currentColor" className="ml-0.5" />
-        </button>
-      </div>
-    </div>
-  );
-};
 
 const verseCard = ({
   verse,
@@ -136,12 +60,13 @@ const verseCard = ({
   onNext,
 }) => (
   <div className="w-full rounded-xl border border-accent/10 bg-white/80 p-3 shadow-2xs sm:p-4">
-    <div className="flex min-w-0 items-start gap-2.5">
-      <Quote size={14} className="mt-0.5 shrink-0 text-accent/70" aria-hidden="true" />
-      <p className="line-clamp-2 text-xs italic leading-[1.4] text-neutral-700 sm:line-clamp-3 sm:text-[13px] sm:leading-5">
-        “{verse.text}”
-      </p>
+    <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+      <Quote size={13} className="shrink-0 text-accent/70" aria-hidden="true" />
+      <span>A verse for this moment</span>
     </div>
+    <p className="mt-2 line-clamp-2 text-xs italic leading-[1.45] text-neutral-700 sm:line-clamp-3 sm:text-[13px] sm:leading-5">
+      “{verse.text}”
+    </p>
     <div className="mt-2 flex items-center justify-between gap-2 border-t border-neutral-200/70 pt-1.5 sm:mt-2.5 sm:pt-2">
       <p className="min-w-0 truncate text-xs font-semibold leading-none text-accent">{verse.ref}</p>
       <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">
@@ -232,11 +157,8 @@ const actionButton = (action, variant, extraClassName = "") => {
 
 export default function HomeHero({
   songs = [],
-  newestSongs = [],
   featuredSongs = [],
-  standoutSong = null,
   onShuffleAll,
-  isLoading = false,
 }) {
   const {
     activeSong,
@@ -245,12 +167,11 @@ export default function HomeHero({
     hasRealHistory,
     requestOpenPlayer,
   } = usePlayer();
-  const { user, profile, loading: authLoading } = useAuth();
+  const { profile } = useAuth();
   const { items, unread, unreadIds, dismissedIds } = useNotificationFeed();
 
   // Date.now() is impure, so the clock is read after mount and refreshed hourly.
-  // It also keeps "recently added" honest on a tab left open across midnight,
-  // and the greeting in step with the listener's clock: the server renders in
+  // The greeting stays in step with the listener's clock: the server renders in
   // its own timezone, so reading the hour during render mismatched on hydration.
   const [now, setNow] = useState(null);
   useEffect(() => {
@@ -290,49 +211,20 @@ export default function HomeHero({
     return songs.find((song) => String(song.id) === id) || null;
   }, [newRelease, songs]);
 
-  // The seven-day window keeps "recently added" honest on a tab left open
-  // across midnight; `now` is refreshed hourly above.
-  const newThisWeek = useMemo(() => {
-    if (now == null) return [];
-    const cutoff = now - 7 * 86_400_000;
-    return songs.filter((song) => {
-      const created = Date.parse(song?.created_at);
-      return Number.isFinite(created) && created >= cutoff;
-    });
-  }, [songs, now]);
-
-  const latestNewSong = newThisWeek[0] || newestSongs[0] || null;
-  const latestNewUnplayed = Boolean(
-    latestNewSong &&
-      newThisWeek.length > 0 &&
-      !recentlyPlayed.some((song) => song.id === latestNewSong.id)
-  );
-
   const heroState = useMemo(() => {
     if (activeSong) return "active";
     if (newRelease) return "announcement";
-    if (hasRealHistory && latestNewUnplayed) return "new";
     if (hasRealHistory && recentlyPlayed.length > 0) return "returning";
     return "discover";
-  }, [activeSong, newRelease, hasRealHistory, latestNewUnplayed, recentlyPlayed.length]);
+  }, [activeSong, newRelease, hasRealHistory, recentlyPlayed.length]);
 
-  // The track the hero is currently about, so the artwork can sit beside the
-  // title and the rail can avoid repeating the same song.
+  // Keep the current or just-played track tied to the greeting and resume action.
   const heroSong = useMemo(() => {
     if (heroState === "active") return activeSong;
     if (heroState === "announcement") return releaseSong;
-    if (heroState === "new") return latestNewSong;
+    if (heroState === "returning") return recentlyPlayed[0] || null;
     return null;
-  }, [heroState, activeSong, releaseSong, latestNewSong]);
-
-  const stats = useMemo(
-    () => ({
-      total: songs.length,
-      artists: new Set(songs.map((song) => song.author).filter(Boolean)).size,
-      newCount: newThisWeek.length,
-    }),
-    [songs, newThisWeek.length]
-  );
+  }, [heroState, activeSong, releaseSong, recentlyPlayed]);
 
   const playSong = useCallback(
     (song, queue) => {
@@ -361,9 +253,8 @@ export default function HomeHero({
     return () => mq.removeEventListener("change", sync);
   }, []);
 
-  // WCAG 2.2.2: the capsule updates on its own, so it needs a stop control and
-  // has to respect reduced motion. It also only rotates while no track is in
-  // the player — the rail shows a standout or the verse instead.
+  // WCAG 2.2.2: the verse rotates only while nothing is playing, and it can be
+  // paused manually. The verse remains visible while playback is active.
   useEffect(() => {
     if (activeSong || versePaused || reduceMotion) return;
     const interval = setInterval(() => {
@@ -418,36 +309,22 @@ export default function HomeHero({
         return {
           label:
             normalizeNotificationKind(newRelease?.kind) === "update"
-              ? "New recording"
-              : "New this week",
+              ? "Library update"
+              : "New recording",
           title: newRelease?.title || "New release",
-          description:
-            newRelease?.body ||
-            (releaseSong?.author
-              ? `New from ${releaseSong.author}.`
-              : "Just added to the library."),
-        };
-      case "new":
-        return {
-          label: "New this week",
-          title: latestNewSong?.title || "New song",
-          description: [latestNewSong?.author, addedLabel(latestNewSong?.created_at, now)]
-            .filter(Boolean)
-            .join(" · "),
+          description: null,
         };
       case "returning":
         return {
-          label: "Welcome back",
-          title: "Pick up where you left off",
-          description: recentlyPlayed[0]
-            ? `Last played: ${recentlyPlayed[0].title}${recentlyPlayedMeta(recentlyPlayed[0])}`
-            : "Your worship songs are ready.",
+          label: "Last played",
+          title: recentlyPlayed[0]?.title || "Your music is ready",
+          description: recentlyPlayed[0]?.author || null,
         };
       default:
         return {
-          label: season.label,
-          title: season.title,
-          description: season.description,
+          label: null,
+          title: "Make room for worship",
+          description: null,
         };
     }
   }, [
@@ -455,10 +332,7 @@ export default function HomeHero({
     activeSong,
     newRelease,
     releaseSong,
-    latestNewSong,
     recentlyPlayed,
-    season,
-    now,
   ]);
 
   const primaryAction = useMemo(() => {
@@ -479,15 +353,6 @@ export default function HomeHero({
           label: "Open announcement",
           href: newRelease?.url || "/notifications",
         };
-      case "new":
-        return latestNewSong
-          ? {
-              type: "button",
-              label: "Listen now",
-              icon: Play,
-              onClick: () => playSong(latestNewSong, newestSongs),
-            }
-          : null;
       case "returning":
         return recentlyPlayed[0]
           ? {
@@ -510,36 +375,16 @@ export default function HomeHero({
   }, [
     heroState,
     releaseSong,
-    latestNewSong,
     recentlyPlayed,
     featuredSongs,
-    newestSongs,
     songs,
     playSong,
     requestOpenPlayer,
     newRelease,
   ]);
 
-  const secondaryAction = useMemo(() => {
-    if (heroState === "announcement") {
-      return { type: "link", label: "All announcements", href: "/notifications" };
-    }
-    return {
-      type: "button",
-      label: "Shuffle All",
-      icon: Shuffle,
-      onClick: onShuffleAll,
-      disabled: songs.length === 0,
-    };
-  }, [heroState, onShuffleAll, songs.length]);
-
-  const railStandout =
-    standoutSong &&
-    standoutSong.id !== activeSong?.id &&
-    standoutSong.id !== heroSong?.id
-      ? standoutSong
-      : null;
-  const scriptureRail = verseCard({
+  const showShuffleAction = heroState === "discover" && songs.length > 0;
+  const scripturePanel = verseCard({
     verse,
     copyState: verseCopyState,
     paused: versePaused,
@@ -550,16 +395,6 @@ export default function HomeHero({
     onNext: () => stepVerse(1),
   });
 
-  // The rail adds something the main panel is not already saying: the verse on
-  // the quiet discover state, otherwise a standout song when one is available.
-  const rightRail =
-    heroState === "discover" || !railStandout
-      ? scriptureRail
-      : standoutCard({
-          song: railStandout,
-          onPlay: () => playSong(railStandout, songs),
-        });
-
   return (
     <section
       aria-labelledby="home-hero-title"
@@ -567,7 +402,7 @@ export default function HomeHero({
     >
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
         <div className="min-w-0 flex-1 space-y-3 sm:space-y-3.5">
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div>
             <span className="inline-flex min-h-6.5 max-w-full items-center gap-1.5 rounded-full border border-accent/10 bg-accent/[0.05] px-2.5 py-1 text-xs font-semibold leading-none text-neutral-700">
               <GreetingIcon size={12} className="shrink-0 text-accent" aria-hidden="true" />
               <span className="min-w-0 truncate">
@@ -579,11 +414,6 @@ export default function HomeHero({
                 )}
               </span>
             </span>
-            {season.label && season.label !== heroContent.label && (
-              <span className="inline-flex min-h-6.5 items-center rounded-full border border-accent/15 bg-accent/[0.04] px-2.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-wider text-accent">
-                {season.label}
-              </span>
-            )}
           </div>
 
           <div>
@@ -601,29 +431,25 @@ export default function HomeHero({
                 </h1>
               </div>
             </div>
-            <p className="mt-1.5 line-clamp-2 max-w-xl text-[13px] leading-[1.45] text-neutral-600 sm:mt-2 sm:text-sm sm:leading-[1.5]">
-              {heroContent.description}
-            </p>
+            {heroContent.description && (
+              <p className="mt-1.5 line-clamp-2 max-w-xl text-[13px] leading-[1.45] text-neutral-600 sm:mt-2 sm:text-sm sm:leading-[1.5]">
+                {heroContent.description}
+              </p>
+            )}
           </div>
 
-          <div className="flex flex-col gap-1 pt-0 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2 sm:pt-0.5">
-            <div className="flex flex-wrap items-center gap-2 sm:contents">
-              {primaryAction &&
-                actionButton(
-                  primaryAction,
-                  "primary",
-                  "flex-1 sm:flex-initial whitespace-nowrap px-4 sm:px-5"
-                )}
-              {secondaryAction &&
-                actionButton(
-                  secondaryAction,
-                  "secondary",
-                  "flex-1 sm:flex-initial whitespace-nowrap px-4 sm:px-5"
-                )}
-            </div>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            {primaryAction &&
+              actionButton(primaryAction, "primary", "whitespace-nowrap px-4 sm:px-5")}
+            {showShuffleAction &&
+              actionButton(
+                { type: "button", label: "Shuffle all", icon: Shuffle, onClick: onShuffleAll },
+                "secondary",
+                "whitespace-nowrap px-4 sm:px-5"
+              )}
             <Link
               href="/songs"
-              className="group -ml-2.5 inline-flex min-h-11 w-fit items-center gap-1.5 self-start rounded-button px-2.5 text-sm font-semibold text-neutral-600 transition hover:bg-accent/[0.06] hover:text-accent sm:ml-0 sm:self-auto sm:px-3"
+              className="group inline-flex min-h-11 items-center gap-1.5 rounded-button px-3 text-sm font-semibold text-neutral-600 transition hover:bg-accent/[0.06] hover:text-accent"
             >
               Browse songs{" "}
               <ArrowRight
@@ -634,68 +460,10 @@ export default function HomeHero({
             </Link>
           </div>
 
-          {!isLoading && stats.total > 0 && (
-            <div className="space-y-2 pt-0.5">
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium leading-5 text-neutral-500 sm:text-sm">
-                <span className="whitespace-nowrap font-bold tabular-nums text-neutral-800">
-                  {stats.total} {stats.total === 1 ? "song" : "songs"}
-                </span>
-                <span aria-hidden="true" className="text-neutral-300">•</span>
-                <span className="whitespace-nowrap">
-                  {stats.artists > 1 ? (
-                    <>
-                      <span className="font-bold tabular-nums text-neutral-800">{stats.artists}</span> artists
-                    </>
-                  ) : (
-                    "Worship & Praise"
-                  )}
-                </span>
-              </p>
-              {/* Tighter chips (px-2, gap-1) so the whole row fits one line
-                  even on a 360-411px phone — wrapping to a second row doubled
-                  this block's height in the hero. */}
-              <div className="flex flex-wrap items-center gap-1">
-                {stats.newCount > 0 && (
-                  <a
-                    href="#newest-songs"
-                    className="tap-sm inline-flex min-h-7 items-center gap-1 rounded-full border border-accent/15 bg-white/85 px-2 py-1 text-[11px] font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white sm:min-h-7.5 sm:text-xs"
-                  >
-                    <Sparkles size={11} aria-hidden="true" />
-                    <span>{stats.newCount} recently added</span>
-                  </a>
-                )}
-                {hasRealHistory && recentlyPlayed.length > 0 && (
-                  <a
-                    href="#recently-played"
-                    className="tap-sm hidden min-h-7.5 items-center gap-1 rounded-full border border-accent/15 bg-white/85 px-2 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white sm:inline-flex"
-                  >
-                    <Clock size={11} aria-hidden="true" />
-                    <span>Continue Listening</span>
-                  </a>
-                )}
-                <a
-                  href="#featured-songs"
-                  className="tap-sm hidden min-h-7.5 items-center gap-1 rounded-full border border-neutral-200/90 bg-white/80 px-2 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent sm:inline-flex"
-                >
-                  <Star size={11} aria-hidden="true" />
-                  <span>Featured</span>
-                </a>
-                {!authLoading && !user && (
-                  <Link
-                    href="/auth"
-                    className="tap-sm hidden min-h-7.5 items-center gap-1 rounded-full border border-neutral-200/90 bg-white/80 px-2 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent sm:inline-flex"
-                  >
-                    <LogIn size={11} aria-hidden="true" />
-                    <span>Sign in</span>
-                  </Link>
-                )}
-              </div>
-            </div>
-          )}
         </div>
 
         <div className="min-w-0 w-full shrink-0 xl:w-76 xl:border-l xl:border-accent/10 xl:pl-6">
-          {rightRail}
+          {scripturePanel}
         </div>
       </div>
     </section>
