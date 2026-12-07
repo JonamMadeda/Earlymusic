@@ -429,13 +429,13 @@ export default function HomeHero({
                   <span className="sr-only">Luumbo Home — </span>
                   {heroContent.title}
                 </h1>
+                {heroContent.description && (
+                  <p className="mt-0 line-clamp-2 max-w-xl text-[13px] leading-5 text-neutral-600 sm:text-sm sm:leading-5">
+                    {heroContent.description}
+                  </p>
+                )}
               </div>
             </div>
-            {heroContent.description && (
-              <p className="mt-1.5 line-clamp-2 max-w-xl text-[13px] leading-[1.45] text-neutral-600 sm:mt-2 sm:text-sm sm:leading-[1.5]">
-                {heroContent.description}
-              </p>
-            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
