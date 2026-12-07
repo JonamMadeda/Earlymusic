@@ -728,18 +728,23 @@ function LibraryContent() {
     measureTabOverflow(tablistRef.current, setMainTabsOverflow);
   }, []);
 
-  const scrollActiveTabIntoView = (element, index) => {
+  const scrollActiveTabIntoView = useCallback((element, index) => {
     const buttons = element?.querySelectorAll?.('[role="tab"]');
-    if (!buttons?.[index] || typeof buttons[index].scrollIntoView !== "function") return;
+    if (!buttons?.[index] || typeof element.scrollTo !== "function") return;
     const reduceMotion =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    buttons[index].scrollIntoView({
-      block: "nearest",
-      inline: "nearest",
+    const containerRect = element.getBoundingClientRect();
+    const tabRect = buttons[index].getBoundingClientRect();
+    const leftOverflow = Math.max(0, containerRect.left - tabRect.left);
+    const rightOverflow = Math.max(0, tabRect.right - containerRect.right);
+    const scrollDelta = leftOverflow > 0 ? -leftOverflow : rightOverflow;
+    if (scrollDelta === 0) return;
+    element.scrollTo({
+      left: element.scrollLeft + scrollDelta,
       behavior: reduceMotion ? "auto" : "smooth",
     });
-  };
+  }, []);
 
   useEffect(() => {
     measureTabs();
@@ -749,8 +754,20 @@ function LibraryContent() {
   }, [measureTabs, activeTab, standoutsSubTab, showTabCounts]);
 
   useEffect(() => {
-    scrollActiveTabIntoView(tablistRef.current, tabs.findIndex((tab) => tab.key === activeTab));
-  }, [activeTab]);
+    const scrollSelectedTab = () => {
+      scrollActiveTabIntoView(tablistRef.current, tabs.findIndex((tab) => tab.key === activeTab));
+    };
+    scrollSelectedTab();
+    window.addEventListener("resize", scrollSelectedTab);
+    return () => window.removeEventListener("resize", scrollSelectedTab);
+  }, [
+    activeTab,
+    downloadedSongs.length,
+    playlists.length,
+    savedSongs.length,
+    scrollActiveTabIntoView,
+    showTabCounts,
+  ]);
 
   useEffect(() => {
     scrollActiveTabIntoView(
@@ -1321,18 +1338,19 @@ function LibraryContent() {
               ) : authLoading || (user && loading) ? (
                 <PageSkeleton />
               ) : !user ? (
-                <div className="rounded-2xl border border-neutral-200 bg-gradient-to-b from-neutral-50/70 to-white p-6 shadow-sm sm:p-8">
-                  <div className="max-w-md">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-accent/10 bg-accent/[0.06] text-accent">
-                      <Disc size={24} />
-                    </div>
-                    <h2 className="mt-4 text-lg font-bold tracking-tight text-neutral-900">
-                      Sign in to see your library
-                    </h2>
-                    <Link href="/auth" className="btn-primary mt-4 px-4.5 text-xs">
-                      <LogIn size={14} /> Sign In
-                    </Link>
+                <div className="mx-auto flex min-h-[15rem] w-full max-w-3xl flex-col items-center justify-center rounded-2xl border border-neutral-200 bg-gradient-to-b from-neutral-50/70 to-white p-6 text-center shadow-sm sm:min-h-[17rem] sm:p-8">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-accent/10 bg-accent/[0.06] text-accent">
+                    <Disc size={24} />
                   </div>
+                  <h2 className="mt-4 text-lg font-bold tracking-tight text-neutral-900">
+                    Sign in to see your library
+                  </h2>
+                  <p className="mt-2 max-w-md text-sm leading-6 text-neutral-500">
+                    Sign in to bring your liked songs, playlists, and listening highlights together here.
+                  </p>
+                  <Link href="/auth" className="btn-primary mt-5 px-5 text-sm">
+                    <LogIn size={14} /> Sign In
+                  </Link>
                 </div>
               ) : (
                 <>
