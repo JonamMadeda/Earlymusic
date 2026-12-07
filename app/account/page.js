@@ -274,15 +274,26 @@ export default function AccountPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto flex w-full max-w-md justify-center px-4 py-16 sm:py-24">
-        <div className="flex w-full flex-col items-center rounded-2xl border border-neutral-200 bg-white px-6 py-12 text-center shadow-sm sm:px-8">
-          <Disc className="mb-4 text-neutral-300" size={32} aria-hidden="true" />
-          <h1 className="text-base font-bold text-neutral-900">Sign in to view your account</h1>
-          <Link href="/auth" className="btn-primary mt-6">
+      <div className="mx-auto flex min-h-[calc(100dvh-12rem)] w-full max-w-xl items-center justify-center px-4 py-8 sm:px-6">
+        <section className="relative w-full overflow-hidden rounded-3xl border border-neutral-200 bg-gradient-to-br from-white via-white to-neutral-50 p-7 text-center shadow-sm sm:p-10">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-accent/20 via-accent to-accent/20" />
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-accent/10 bg-accent/[0.06] text-accent shadow-sm">
+            <Disc size={26} aria-hidden="true" />
+          </span>
+          <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.18em] text-accent/70">
+            Your account
+          </p>
+          <h1 className="mt-1 text-xl font-bold tracking-tight text-neutral-900 sm:text-2xl">
+            Sign in to manage your account
+          </h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-neutral-500">
+            Update your profile, manage security, and keep your music and preferences in one place.
+          </p>
+          <Link href="/auth" className="btn-primary mt-6 px-6">
             <LogIn size={15} aria-hidden="true" />
             Sign in
           </Link>
-        </div>
+        </section>
       </div>
     );
   }
@@ -303,14 +314,24 @@ export default function AccountPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
-      <header className="mb-6">
-        <h1 className="page-title hidden md:block">Account</h1>
+      <header className="mb-6 sm:mb-8">
+        <div className="mb-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent/70">
+            Your account
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
+            Account settings
+          </h1>
+          <p className="mt-1.5 max-w-xl text-sm leading-6 text-neutral-500">
+            Manage your profile, library, security, and privacy preferences.
+          </p>
+        </div>
         {/* Dense chip sizing keeps these links from inheriting the 44px
             coarse-pointer anchor minimum, which made them tall with
             top-aligned text on phones. */}
         <nav
           aria-label="Account sections"
-          className="no-scrollbar mt-0 flex gap-2 overflow-x-auto pb-1 md:mt-5"
+          className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto border-b border-neutral-100 px-4 pb-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
         >
           {ACCOUNT_SECTIONS.map((section) => (
             <a
@@ -330,13 +351,16 @@ export default function AccountPage() {
           id="profile"
           className="scroll-mt-6 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
         >
-          <div className="h-16 border-b border-neutral-200 bg-accent/[0.04] sm:h-20" />
+          <div className="h-16 border-b border-neutral-200 bg-gradient-to-r from-accent/[0.09] via-accent/[0.035] to-neutral-50 sm:h-20" />
           <div className="px-5 pb-5 sm:px-6">
             <div className="-mt-9 mb-5 flex flex-col gap-4 sm:-mt-10 sm:flex-row sm:items-end sm:gap-5">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-accent/10 bg-accent/[0.08] text-xl font-bold text-accent shadow-sm ring-4 ring-white">
                 {initials || <UserRoundPlus size={26} className="text-accent/50" aria-hidden="true" />}
               </div>
               <div className="min-w-0 flex-1 pb-1">
+                <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-accent/60">
+                  Profile
+                </p>
                 <h2 className="break-words text-lg font-bold tracking-tight text-neutral-900 sm:text-xl">
                   {displayName}
                 </h2>
