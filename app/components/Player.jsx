@@ -1624,11 +1624,11 @@ const Player = () => {
           <div className="full-player-body relative z-10 mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(20rem,0.85fr)] md:items-center md:gap-12 md:px-8 md:py-6 lg:gap-20">
             {!showQueue && (
               <div className="full-player-artwork relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-6 md:h-full md:px-0" aria-hidden="true">
-                <div className="player-artwork-glow pointer-events-none absolute inset-0" />
+                <div className="player-artwork-glow pointer-events-none absolute left-1/2 top-1/2 aspect-square w-full max-w-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full" />
                 <VinylArtwork
                   title={song.title}
                   isPlaying={isPlaying}
-                  sizeClassName="w-[clamp(9rem,30vh,20rem)] md:w-[clamp(14rem,38vh,20rem)]"
+                  sizeClassName="w-[clamp(8.5rem,26vh,16rem)] md:w-[clamp(14rem,38vh,20rem)]"
                 />
               </div>
             )}
@@ -1652,10 +1652,10 @@ const Player = () => {
               <div className="mb-3 sm:mb-4 md:mb-6">
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <h2 id="player-title" title={song.title} className="line-clamp-2 break-words text-2xl font-bold leading-tight tracking-tight text-white md:text-3xl">
+                    <h2 id="player-title" title={song.title} className="line-clamp-2 break-words text-xl font-bold leading-tight tracking-tight text-white sm:text-2xl md:text-3xl">
                       {song.title}
                     </h2>
-                    <p title={song.author} className="mt-1 line-clamp-2 break-words text-sm leading-relaxed text-white/65">
+                    <p title={song.author} className="mt-1 line-clamp-1 break-words text-[13px] leading-relaxed text-white/60 sm:text-sm">
                       {song.author}
                     </p>
                   </div>
@@ -1665,7 +1665,7 @@ const Player = () => {
                     aria-pressed={isLiked}
                     disabled={isLikePending}
                     onClick={toggleLike}
-                    className={`tap-sm mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition disabled:opacity-50 ${isLiked ? "bg-white/10 text-white" : "text-white/60 hover:bg-white/10 hover:text-white"}`}
+                    className={`tap-sm mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 transition disabled:opacity-50 ${isLiked ? "bg-white/15 text-white" : "bg-white/[0.035] text-white/60 hover:bg-white/10 hover:text-white"}`}
                   >
                     <Heart size={20} fill={isLiked ? "currentColor" : "none"} aria-hidden="true" />
                   </button>
@@ -1727,7 +1727,7 @@ const Player = () => {
                     type="button"
                     aria-label={isBusy ? "Loading" : isPlaying ? "Pause" : "Play"}
                     onClick={togglePlay}
-                    className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-white via-white to-[#d8e2f0] text-[#0f172a] shadow-[0_18px_40px_-18px_rgba(2,6,23,0.9)] ring-1 ring-white/60 transition active:scale-95 hover:scale-105"
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-white via-white to-[#d8e2f0] text-[#0f172a] shadow-[0_0_0_6px_rgba(255,255,255,0.045),0_18px_40px_-18px_rgba(2,6,23,0.9)] ring-1 ring-white/60 transition active:scale-95 hover:scale-105 sm:h-16 sm:w-16"
                   >
                     {isBusy ? (
                       <BusySpinner size={26} />

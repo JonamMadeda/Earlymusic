@@ -326,12 +326,31 @@ input[type="range"].seek-bar {
    to lift the record off the background instead of letting the vinyl edge melt
    into it. It shares the surface's blue rather than a flat grey. */
 .player-artwork-glow {
+  border-radius: 50%;
+  filter: blur(18px);
+  opacity: 0.72;
   background: radial-gradient(
     circle at center,
     rgba(96, 129, 178, 0.2) 0%,
-    rgba(78, 108, 152, 0.08) 38%,
-    transparent 68%
+    rgba(78, 108, 152, 0.08) 42%,
+    transparent 72%
   );
+}
+
+.full-player-controls {
+  position: relative;
+  isolation: isolate;
+}
+
+.full-player-controls::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 1.25rem;
+  right: 1.25rem;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
 }
 
 /* The full player is the app's one dark surface. These are the handful of
@@ -400,6 +419,25 @@ input[type="range"].seek-bar {
 
   .player-utilities {
     padding-top: 0.25rem;
+  }
+}
+
+@media (max-height: 740px) and (orientation: portrait) {
+  .full-player-controls {
+    padding: 0.625rem;
+  }
+
+  .full-player-controls > div:first-child {
+    margin-bottom: 0.5rem;
+  }
+
+  .player-transport {
+    padding-top: 0.125rem;
+    padding-bottom: 0.125rem;
+  }
+
+  .player-utilities {
+    padding-top: 0.125rem;
   }
 }
 
