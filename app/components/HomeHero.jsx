@@ -72,7 +72,7 @@ const recentlyPlayedMeta = (song) => {
 const heroArtwork = ({ title }) => (
   <div
     aria-hidden="true"
-    className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-neutral-800 bg-[#0f172a] text-2xl font-bold text-white shadow-sm retro-grooves"
+    className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-neutral-800 bg-[#0f172a] text-xl font-bold text-white shadow-sm retro-grooves sm:h-14 sm:w-14 sm:text-2xl"
   >
     {initialLetter(title)}
   </div>
@@ -83,12 +83,18 @@ const standoutCard = ({ song, onPlay }) => {
   const posture = (song.category || "").trim() || "Worship";
 
   return (
-    <div className="rounded-xl border border-accent/10 bg-white/80 p-4 shadow-2xs">
+    <div className="rounded-xl border border-accent/10 bg-white/80 p-3 shadow-2xs sm:p-4">
       <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase leading-none tracking-wider text-neutral-500">
         <span className="flex items-center gap-1.5">
           <Star size={11} className="text-accent" aria-hidden="true" />
           Standout Song
         </span>
+        <Link
+          href="/library?tab=standouts"
+          className="text-[10px] font-semibold normal-case tracking-normal text-neutral-500 transition hover:text-accent"
+        >
+          View all
+        </Link>
         {length && (
           <span className="flex items-center gap-1 font-semibold tabular-nums text-neutral-600">
             <Clock size={10} aria-hidden="true" />
@@ -96,7 +102,7 @@ const standoutCard = ({ song, onPlay }) => {
           </span>
         )}
       </div>
-      <div className="mt-3 flex min-w-0 items-center gap-3">
+      <div className="mt-2.5 flex min-w-0 items-center gap-3 sm:mt-3">
         {heroArtwork({ title: song.title })}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold leading-5 tracking-tight text-neutral-900">{song.title}</p>
@@ -115,19 +121,6 @@ const standoutCard = ({ song, onPlay }) => {
           <Play size={14} fill="currentColor" className="ml-0.5" />
         </button>
       </div>
-      <div className="mt-3 flex min-h-8 items-center justify-between border-t border-neutral-200/70 pt-2">
-        <Link
-          href="/library?tab=standouts"
-          className="tap-sm group inline-flex items-center gap-1 text-xs font-semibold leading-none text-neutral-600 transition hover:text-accent"
-        >
-          <span>View Standouts</span>
-          <ArrowRight
-            size={12}
-            aria-hidden="true"
-            className="transition-transform group-hover:translate-x-0.5"
-          />
-        </Link>
-      </div>
     </div>
   );
 };
@@ -142,14 +135,14 @@ const verseCard = ({
   onPrev,
   onNext,
 }) => (
-  <div className="w-full rounded-xl border border-accent/10 bg-white/80 p-4 shadow-2xs">
+  <div className="w-full rounded-xl border border-accent/10 bg-white/80 p-3 shadow-2xs sm:p-4">
     <div className="flex min-w-0 items-start gap-2.5">
       <Quote size={14} className="mt-0.5 shrink-0 text-accent/70" aria-hidden="true" />
-      <p className="line-clamp-3 text-xs italic leading-5 text-neutral-700 sm:text-[13px]">
+      <p className="line-clamp-2 text-xs italic leading-[1.4] text-neutral-700 sm:line-clamp-3 sm:text-[13px] sm:leading-5">
         “{verse.text}”
       </p>
     </div>
-    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-neutral-200/70 pt-2">
+    <div className="mt-2 flex items-center justify-between gap-2 border-t border-neutral-200/70 pt-1.5 sm:mt-2.5 sm:pt-2">
       <p className="min-w-0 truncate text-xs font-semibold leading-none text-accent">{verse.ref}</p>
       <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">
         <button
@@ -570,11 +563,11 @@ export default function HomeHero({
   return (
     <section
       aria-labelledby="home-hero-title"
-      className="relative rounded-2xl border border-accent/10 bg-gradient-to-br from-accent/[0.07] via-white to-accent/[0.025] p-4 shadow-2xs sm:p-5 md:p-6"
+      className="relative rounded-2xl border border-accent/10 bg-gradient-to-br from-accent/[0.065] via-white to-accent/[0.025] p-3 shadow-2xs sm:p-5 md:p-6"
     >
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
-        <div className="min-w-0 flex-1 space-y-3.5">
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
+        <div className="min-w-0 flex-1 space-y-3 sm:space-y-3.5">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <span className="inline-flex min-h-6.5 max-w-full items-center gap-1.5 rounded-full border border-accent/10 bg-accent/[0.05] px-2.5 py-1 text-xs font-semibold leading-none text-neutral-700">
               <GreetingIcon size={12} className="shrink-0 text-accent" aria-hidden="true" />
               <span className="min-w-0 truncate">
@@ -602,18 +595,18 @@ export default function HomeHero({
                     {heroContent.label}
                   </p>
                 )}
-                <h1 id="home-hero-title" className="page-title leading-tight">
+                <h1 id="home-hero-title" className="page-title leading-tight sm:text-2xl">
                   <span className="sr-only">Luumbo Home — </span>
                   {heroContent.title}
                 </h1>
               </div>
             </div>
-            <p className="mt-2 line-clamp-2 max-w-xl text-sm leading-[1.5] text-neutral-600">
+            <p className="mt-1.5 line-clamp-2 max-w-xl text-[13px] leading-[1.45] text-neutral-600 sm:mt-2 sm:text-sm sm:leading-[1.5]">
               {heroContent.description}
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 pt-0.5 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="flex flex-col gap-1 pt-0 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2 sm:pt-0.5">
             <div className="flex flex-wrap items-center gap-2 sm:contents">
               {primaryAction &&
                 actionButton(
@@ -665,7 +658,7 @@ export default function HomeHero({
                 {stats.newCount > 0 && (
                   <a
                     href="#newest-songs"
-                    className="tap-sm inline-flex min-h-7.5 items-center gap-1 rounded-full border border-accent/15 bg-white/85 px-2 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white"
+                    className="tap-sm inline-flex min-h-7 items-center gap-1 rounded-full border border-accent/15 bg-white/85 px-2 py-1 text-[11px] font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white sm:min-h-7.5 sm:text-xs"
                   >
                     <Sparkles size={11} aria-hidden="true" />
                     <span>{stats.newCount} recently added</span>
@@ -674,7 +667,7 @@ export default function HomeHero({
                 {hasRealHistory && recentlyPlayed.length > 0 && (
                   <a
                     href="#recently-played"
-                    className="tap-sm inline-flex min-h-7.5 items-center gap-1 rounded-full border border-accent/15 bg-white/85 px-2 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white"
+                    className="tap-sm hidden min-h-7.5 items-center gap-1 rounded-full border border-accent/15 bg-white/85 px-2 py-1 text-xs font-semibold leading-none text-accent transition hover:border-accent/30 hover:bg-white sm:inline-flex"
                   >
                     <Clock size={11} aria-hidden="true" />
                     <span>Continue Listening</span>
@@ -682,7 +675,7 @@ export default function HomeHero({
                 )}
                 <a
                   href="#featured-songs"
-                  className="tap-sm inline-flex min-h-7.5 items-center gap-1 rounded-full border border-neutral-200/90 bg-white/80 px-2 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent"
+                  className="tap-sm hidden min-h-7.5 items-center gap-1 rounded-full border border-neutral-200/90 bg-white/80 px-2 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent sm:inline-flex"
                 >
                   <Star size={11} aria-hidden="true" />
                   <span>Featured</span>
@@ -690,7 +683,7 @@ export default function HomeHero({
                 {!authLoading && !user && (
                   <Link
                     href="/auth"
-                    className="tap-sm inline-flex min-h-7.5 items-center gap-1 rounded-full border border-neutral-200/90 bg-white/80 px-2 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent"
+                    className="tap-sm hidden min-h-7.5 items-center gap-1 rounded-full border border-neutral-200/90 bg-white/80 px-2 py-1 text-xs font-semibold leading-none text-neutral-600 transition hover:border-neutral-300 hover:bg-white hover:text-accent sm:inline-flex"
                   >
                     <LogIn size={11} aria-hidden="true" />
                     <span>Sign in</span>
