@@ -167,10 +167,15 @@ input[type="range"].progress-strip {
 html {
   scroll-behavior: smooth;
   background: #ffffff;
+  /* The app scrolls in #app-scroll; never let the document rubber-band or
+     pull-to-refresh take the fixed chrome with it on mobile. */
+  overscroll-behavior-y: none;
 }
 
 body {
   background: #ffffff;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 ::selection {

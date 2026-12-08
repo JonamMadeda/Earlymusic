@@ -67,7 +67,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className={`${inter.className} min-h-screen bg-transparent text-neutral-900 antialiased`}>
+      <body className={`${inter.className} h-dvh overflow-hidden bg-transparent text-neutral-900 antialiased`}>
         <a
           href="#app-scroll"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
@@ -82,7 +82,7 @@ export default function RootLayout({ children }) {
               <main className="relative flex flex-1 flex-col overflow-hidden border-l border-neutral-200 bg-white">
                 <Header />
                 <AuthBanner />
-                <div id="app-scroll" tabIndex={-1} className="flex-1 overflow-y-auto no-scrollbar pb-44 md:pb-32">
+                <div id="app-scroll" tabIndex={-1} className="flex-1 overflow-y-auto overscroll-contain no-scrollbar pb-44 md:pb-32">
                   {children}
                 </div>
               </main>
