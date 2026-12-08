@@ -58,16 +58,15 @@ export default function AnalyticsConsentControl() {
         </button>
       </div>
 
-      <p className="mt-3 flex items-center gap-1.5 text-xs text-neutral-400">
-        <BarChart3 size={12} aria-hidden="true" />
-        Read more in the{" "}
-        <Link
-          href="/privacy#cookies"
-          className="font-semibold text-accent hover:underline"
-        >
-          Privacy Policy
-        </Link>
-        .
+      <p className="mt-3 flex items-start gap-1.5 text-xs leading-5 text-neutral-400">
+        <BarChart3 size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <span>
+          Read more in the{" "}
+          <Link href="/privacy#cookies" className="font-semibold text-accent hover:underline">
+            Privacy Policy
+          </Link>
+          .
+        </span>
       </p>
     </div>
   );

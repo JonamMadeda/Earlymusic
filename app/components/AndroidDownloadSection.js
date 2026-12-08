@@ -47,8 +47,8 @@ export default function AndroidDownloadSection() {
   return (
     <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
       <div className="px-5 py-3 border-b border-neutral-200 bg-neutral-50/60 flex items-center justify-between">
-        <p className="text-xs font-bold uppercase tracking-wider text-neutral-400">Android app</p>
-        <MonitorSmartphone size={14} className="text-neutral-400" aria-hidden="true" />
+        <p className="text-xs font-bold uppercase tracking-wider text-neutral-500">Android app</p>
+        <MonitorSmartphone size={15} className="text-neutral-400" aria-hidden="true" />
       </div>
       <div className="px-5 py-4">
         <p className="text-sm font-semibold tracking-tight text-neutral-900">
