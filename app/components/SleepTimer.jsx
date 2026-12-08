@@ -23,7 +23,7 @@ export const formatSleepTimerRemaining = (ms) => {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 };
 
-export function SleepTimerControl({ dark = false }) {
+export function SleepTimerControl({ dark = false, fullWidth = false }) {
   const {
     sleepTimerEnd,
     sleepTimerDuration,
@@ -68,7 +68,7 @@ export function SleepTimerControl({ dark = false }) {
   return (
     <div
       ref={containerRef}
-      className="relative"
+      className={fullWidth ? "relative flex-1 md:flex-none" : "relative"}
       onClick={(event) => event.stopPropagation()}
     >
       <button
@@ -81,7 +81,7 @@ export function SleepTimerControl({ dark = false }) {
             : "Set sleep timer"
         }
         onClick={() => setOpen((value) => !value)}
-        className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${triggerClass}`}
+        className={`flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition ${fullWidth ? "w-full md:w-auto" : ""} ${triggerClass}`}
       >
         <Timer size={15} />
         <span>{active ? formatSleepTimerRemaining(sleepTimerRemaining) : "Timer"}</span>

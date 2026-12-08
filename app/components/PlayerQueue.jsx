@@ -40,13 +40,13 @@ const PlayerQueue = ({
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+      <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wider text-white/80">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/80">
             Queue ({total})
           </p>
           {known > 0 && (
-            <p className="mt-0.5 truncate text-xs text-white/50">
+            <p className="mt-1 truncate text-xs text-white/50">
               {formatTime(seconds)}
               {known < total ? ` of ${total} tracks timed` : " total"}
             </p>
@@ -74,7 +74,7 @@ const PlayerQueue = ({
       ) : (
         <div
           ref={listRef}
-          className="custom-scrollbar flex-1 space-y-1.5 overflow-y-auto pr-1 pt-2"
+          className="custom-scrollbar flex-1 space-y-2 overflow-y-auto pr-1 pt-3"
         >
           {songs.map((item, index) => {
             const isCurrent = item.id === currentSongId;
@@ -83,7 +83,7 @@ const PlayerQueue = ({
               <div
                 key={item.id ?? index}
                 data-current={isCurrent ? "true" : undefined}
-                className={`flex items-center gap-1 rounded-xl p-1 transition ${
+                className={`flex items-center gap-1 rounded-2xl p-1.5 transition ${
                   isCurrent
                     ? "border border-white/15 bg-white/10 shadow-sm"
                     : "border border-transparent hover:bg-white/5"
@@ -93,21 +93,21 @@ const PlayerQueue = ({
                   type="button"
                   onClick={() => onSelect(item)}
                   aria-current={isCurrent ? "true" : undefined}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 >
-                  <span className="w-5 shrink-0 text-center text-xs text-white/55">
+                  <span className="w-4 shrink-0 text-center text-[11px] tabular-nums text-white/45">
                     {index + 1}
                   </span>
                   <SongAvatar title={item.title} size="sm" variant="mono" dark />
                   <span className="min-w-0 flex-1">
                     <span
-                      className={`block truncate text-xs ${
+                      className={`block truncate text-[13px] leading-5 ${
                         isCurrent ? "font-bold text-white" : "font-semibold text-white/90"
                       }`}
                     >
                       {item.title}
                     </span>
-                    <span className="block truncate text-xs text-white/55">
+                    <span className="block truncate text-[11px] leading-4 text-white/55">
                       {item.author}
                       {secondsValue != null && ` · ${formatTime(secondsValue)}`}
                     </span>

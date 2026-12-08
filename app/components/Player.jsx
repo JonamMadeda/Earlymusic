@@ -1312,11 +1312,11 @@ const Player = () => {
           <ThinProgress audioRef={audioRef} duration={duration} onSeek={handleSeek} />
 
           {/* Body */}
-          <div className="relative z-10 px-6 h-[72px]">
-            <div className="flex items-center h-full max-w-screen-2xl mx-auto gap-x-4">
+          <div className="relative z-10 h-[76px] px-5 lg:px-8">
+            <div className="mx-auto flex h-full max-w-screen-2xl items-center gap-x-5">
               {/* Left — song info */}
-              <div className="flex items-center gap-3 w-[180px] shrink-0 sm:w-[220px] md:w-[260px]">
-                <SongAvatar title={song.title} size="sm" variant="mono" />
+              <div className="flex w-[180px] shrink-0 items-center gap-3 sm:w-[220px] md:w-[260px]">
+                <SongAvatar title={song.title} size="row" variant="mono" />
                 <div className="min-w-0">
                   <button
                     type="button"
@@ -1483,7 +1483,7 @@ const Player = () => {
         id="mobile-now-playing-bar"
         inert={showFullPlayer}
         aria-hidden={showFullPlayer}
-        className="fixed left-3 right-3 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-[900] min-[600px]:hidden cursor-pointer touch-manipulation select-none rounded-2xl border border-neutral-200/90 bg-white/95 shadow-xl backdrop-blur-2xl overflow-hidden transition active:scale-[0.99]"
+        className="fixed left-3 right-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] z-[900] min-[600px]:hidden cursor-pointer touch-manipulation select-none overflow-hidden rounded-[1.25rem] border border-neutral-200/80 bg-white/95 shadow-[0_18px_44px_-18px_rgba(15,23,42,0.4)] backdrop-blur-2xl transition active:scale-[0.985]"
         onClick={openFullPlayer}
       >
         <ThinProgress
@@ -1493,7 +1493,7 @@ const Player = () => {
           trackClassName="rounded-r-full"
           interactive={false}
         />
-        <div className="flex items-center gap-2 py-2 pl-3 pr-2">
+        <div className="flex items-center gap-2 py-2.5 pl-3 pr-2.5">
           {/* Whole left zone opens the player. When only the title line was the
               target, a tap on the artwork or the row's padding did nothing. */}
           <button
@@ -1503,7 +1503,7 @@ const Player = () => {
               e.stopPropagation();
               openFullPlayer();
             }}
-            className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left"
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-0.5 text-left"
           >
             <SongAvatar title={song.title} size="row" variant="mono" />
             <div className="min-w-0">
@@ -1511,7 +1511,7 @@ const Player = () => {
                 {song.title}
               </span>
               {isBusy ? (
-                <span className="block truncate text-xs font-semibold text-accent">
+                <span className="mt-0.5 block truncate text-xs font-semibold leading-4 text-accent">
                   {isPreparing ? "Opening…" : "Buffering…"}
                 </span>
               ) : (
@@ -1523,12 +1523,12 @@ const Player = () => {
           </button>
           {/* Play/Pause and Next only: Previous and Save live in the expanded
               player, and every 44px target here came off the title. */}
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               aria-label={isBusy ? "Loading" : isPlaying ? "Pause" : "Play"}
               onClick={(e) => { e.stopPropagation(); togglePlay(); }}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-md active:scale-90 transition hover:bg-accent/90"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-md ring-1 ring-black/5 transition active:scale-90 hover:bg-accent/90"
             >
               {isBusy ? (
                 <BusySpinner size={16} />
@@ -1542,9 +1542,9 @@ const Player = () => {
               type="button"
               aria-label="Next track"
               onClick={(e) => { e.stopPropagation(); onPlayNext(); }}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-neutral-500 transition active:scale-90 hover:text-neutral-900"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-500 transition active:scale-90 hover:bg-neutral-100 hover:text-neutral-900"
             >
-              <SkipForward size={16} fill="currentColor" />
+              <SkipForward size={17} fill="currentColor" />
             </button>
           </div>
         </div>
@@ -1565,22 +1565,22 @@ const Player = () => {
             onPointerDown={onGrabberDown}
             onPointerUp={onGrabberUp}
             onPointerCancel={() => { swipeStartRef.current = null; }}
-            className="player-grabber relative z-10 flex h-7 shrink-0 touch-none items-center justify-center md:hidden"
+            className="player-grabber relative z-10 flex h-6 shrink-0 touch-none items-center justify-center md:hidden"
           >
             <span className="h-1.5 w-10 rounded-full bg-white/25" />
           </div>
 
-          <div className="relative z-30 mx-auto grid w-full max-w-6xl shrink-0 grid-cols-[2.25rem_1fr_2.25rem] items-center gap-3 px-4 pt-[env(safe-area-inset-top,0px)] pb-2 md:px-8 md:pt-4">
+          <div className="relative z-30 mx-auto grid w-full max-w-7xl shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 px-5 pb-3 pt-[max(env(safe-area-inset-top,0px),0.5rem)] md:px-10 md:pb-4 md:pt-5">
             <button
               ref={closeButtonRef}
               type="button"
               aria-label="Close player"
               onClick={closeFullPlayer}
-              className="tap-sm flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/80 transition hover:bg-white/10 hover:text-white"
+              className="tap-sm flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/75 transition hover:bg-white/15 hover:text-white md:h-10 md:w-10"
             >
               <ChevronDown size={22} aria-hidden="true" />
             </button>
-            <p className="flex items-center justify-center gap-2 text-center text-xs font-semibold uppercase tracking-[0.16em] text-white/50">
+            <p className="flex items-center justify-center gap-2 text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50 md:text-xs">
               <span
                 aria-hidden="true"
                 className={`h-1.5 w-1.5 rounded-full transition-colors ${
@@ -1606,7 +1606,7 @@ const Player = () => {
           </div>
 
           {shareFeedback && (
-            <div className="pointer-events-none absolute inset-x-0 top-24 z-20 flex justify-center px-6">
+            <div className="pointer-events-none absolute inset-x-0 top-20 z-20 flex justify-center px-6 md:top-24">
               <span
                 className={`rounded-full px-4 py-2 text-xs font-semibold shadow-lg ${
                   shareFeedback === "failed"
@@ -1621,19 +1621,19 @@ const Player = () => {
             </div>
           )}
 
-          <div className="full-player-body relative z-10 mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(20rem,0.85fr)] md:items-center md:gap-12 md:px-8 md:py-6 lg:gap-20">
+          <div className="full-player-body relative z-10 mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(21rem,0.9fr)] md:items-center md:gap-14 md:px-10 md:py-6 lg:gap-24">
             {!showQueue && (
-              <div className="full-player-artwork relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-6 md:h-full md:px-0" aria-hidden="true">
-                <div className="player-artwork-glow pointer-events-none absolute left-1/2 top-1/2 aspect-square w-full max-w-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full" />
+              <div className="full-player-artwork relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-6 py-2 md:h-full md:px-0 md:py-0" aria-hidden="true">
+                <div className="player-artwork-glow pointer-events-none absolute left-1/2 top-1/2 aspect-square w-full max-w-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full md:max-w-[32rem]" />
                 <VinylArtwork
                   title={song.title}
                   isPlaying={isPlaying}
-                  sizeClassName="w-[clamp(10rem,32vh,17rem)] md:w-[clamp(14rem,38vh,20rem)]"
+                  sizeClassName="player-vinyl"
                 />
               </div>
             )}
             {showQueue && (
-              <section id="player-queue" aria-label="Playback queue" className="min-h-0 flex-1 px-5 py-2 sm:px-8 md:h-full md:px-0 md:py-0">
+              <section id="player-queue" aria-label="Playback queue" className="min-h-0 flex-1 px-5 pb-2 pt-2 sm:px-8 md:h-full md:px-0 md:py-0">
                 <PlayerQueue
                   songs={songs}
                   currentSongId={song.id}
@@ -1648,14 +1648,14 @@ const Player = () => {
               </section>
             )}
 
-            <div className="full-player-controls mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] w-auto min-w-0 shrink-0 rounded-[1.5rem] border border-transparent bg-transparent p-3 shadow-none backdrop-blur-none sm:mx-6 sm:p-4 md:mx-0 md:mb-0 md:w-full md:max-w-lg md:justify-self-center md:rounded-[1.75rem] md:border-white/[0.09] md:bg-[#111a2b]/75 md:shadow-[0_18px_48px_-30px_rgba(0,0,0,0.8)] md:p-6 md:backdrop-blur-xl">
-              <div className="mb-2 sm:mb-3 md:mb-6">
+            <div className="full-player-controls mx-4 mb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] w-auto min-w-0 shrink-0 rounded-[1.75rem] border border-white/[0.08] bg-[#0d1729]/80 p-4 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] backdrop-blur-2xl sm:mx-6 sm:p-5 md:mx-0 md:mb-0 md:w-full md:max-w-lg md:justify-self-center md:rounded-[2rem] md:border-white/10 md:bg-[#111a2b]/75 md:p-7 md:shadow-[0_18px_48px_-30px_rgba(0,0,0,0.8)] md:backdrop-blur-xl">
+              <div className="mb-4 md:mb-6">
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <h2 id="player-title" title={song.title} className="line-clamp-2 break-words text-lg font-bold leading-tight tracking-tight text-white sm:text-xl md:text-3xl">
+                    <h2 id="player-title" title={song.title} className="line-clamp-2 break-words text-[22px] font-bold leading-[1.2] tracking-[-0.015em] text-white sm:text-2xl md:text-3xl md:leading-tight">
                       {song.title}
                     </h2>
-                    <p title={song.author} className="mt-0 line-clamp-1 break-words text-xs leading-5 text-white/60 sm:text-sm">
+                    <p title={song.author} className="mt-1.5 line-clamp-1 break-words text-[13px] font-medium leading-5 text-white/60 sm:text-sm">
                       {song.author}
                     </p>
                   </div>
@@ -1665,25 +1665,27 @@ const Player = () => {
                     aria-pressed={isLiked}
                     disabled={isLikePending}
                     onClick={toggleLike}
-                    className={`tap-sm mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 transition disabled:opacity-50 ${isLiked ? "bg-white/15 text-white" : "bg-white/[0.035] text-white/60 hover:bg-white/10 hover:text-white"}`}
+                    className={`tap-sm mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 transition disabled:opacity-50 md:h-10 md:w-10 ${isLiked ? "bg-white/15 text-white" : "bg-white/[0.035] text-white/60 hover:bg-white/10 hover:text-white"}`}
                   >
                     <Heart size={20} fill={isLiked ? "currentColor" : "none"} aria-hidden="true" />
                   </button>
                 </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2 md:justify-center">
-                  {isOffline && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-white/70">
-                      <Download size={10} />
-                      Available offline
-                    </span>
-                  )}
-                  {isBusy && (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80">
-                      <BusySpinner size={12} />
-                      {isPreparing ? "Opening…" : "Buffering…"}
-                    </span>
-                  )}
-                </div>
+                {(isOffline || isBusy) && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 md:mt-4 md:justify-center">
+                    {isOffline && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-white/70">
+                        <Download size={11} />
+                        Available offline
+                      </span>
+                    )}
+                    {isBusy && (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80">
+                        <BusySpinner size={12} />
+                        {isPreparing ? "Opening…" : "Buffering…"}
+                      </span>
+                    )}
+                  </div>
+                )}
                 {audioError && (
                   <button
                     type="button"
@@ -1701,14 +1703,14 @@ const Player = () => {
               <div>
                 <SeekBar audioRef={audioRef} duration={duration} onSeek={handleSeek} />
 
-                <div className="player-transport mx-auto flex w-full max-w-sm items-center justify-between gap-1 py-1 sm:gap-2 sm:py-2">
+                <div className="player-transport mx-auto mt-1 flex w-full max-w-sm items-center justify-between gap-0.5 sm:gap-2">
                   <button
                     type="button"
                     aria-label="Toggle shuffle"
                     aria-pressed={isShuffle}
                     onClick={() => setIsShuffle(!isShuffle)}
                     className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
-                      isShuffle ? "text-white bg-white/20" : "text-white/50 hover:text-white"
+                      isShuffle ? "bg-white/15 text-white" : "text-white/50 hover:bg-white/5 hover:text-white"
                     }`}
                   >
                     <Shuffle size={18} />
@@ -1718,23 +1720,23 @@ const Player = () => {
                     type="button"
                     aria-label="Previous track"
                     onClick={onPlayPrevious}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/80 transition active:scale-90 hover:text-white"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white/80 transition active:scale-90 hover:text-white"
                   >
-                    <SkipBack size={22} fill="currentColor" />
+                    <SkipBack size={24} fill="currentColor" />
                   </button>
 
                   <button
                     type="button"
                     aria-label={isBusy ? "Loading" : isPlaying ? "Pause" : "Play"}
                     onClick={togglePlay}
-                    className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-white via-white to-[#d8e2f0] text-[#0f172a] shadow-[0_0_0_5px_rgba(255,255,255,0.045),0_14px_32px_-18px_rgba(2,6,23,0.9)] ring-1 ring-white/60 transition active:scale-95 hover:scale-105 sm:h-14 sm:w-14"
+                    className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-white via-white to-[#d8e2f0] text-[#0f172a] shadow-[0_0_0_6px_rgba(255,255,255,0.05),0_16px_36px_-18px_rgba(2,6,23,0.95)] ring-1 ring-white/60 transition active:scale-95 hover:scale-105"
                   >
                     {isBusy ? (
                       <BusySpinner size={26} />
                     ) : isPlaying ? (
-                      <Pause size={24} fill="currentColor" />
+                      <Pause size={26} fill="currentColor" />
                     ) : (
-                      <Play size={24} fill="currentColor" className="ml-1" />
+                      <Play size={26} fill="currentColor" className="ml-1" />
                     )}
                   </button>
 
@@ -1742,9 +1744,9 @@ const Player = () => {
                     type="button"
                     aria-label="Next track"
                     onClick={onPlayNext}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/80 transition active:scale-90 hover:text-white"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white/80 transition active:scale-90 hover:text-white"
                   >
-                    <SkipForward size={22} fill="currentColor" />
+                    <SkipForward size={24} fill="currentColor" />
                   </button>
 
                   <button
@@ -1753,23 +1755,23 @@ const Player = () => {
                     aria-pressed={repeatActive}
                     onClick={cycleRepeat}
                     className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
-                      repeatActive ? "text-white bg-white/20" : "text-white/50 hover:text-white"
+                      repeatActive ? "bg-white/15 text-white" : "text-white/50 hover:bg-white/5 hover:text-white"
                     }`}
                   >
                     <RepeatIcon size={18} />
                   </button>
                 </div>
 
-                {/* Bottom utilities: one row at every width. The volume slider
-                    is the only flexible part, so a narrow phone shortens the
-                    track instead of pushing the buttons onto a second line. */}
-                <div className="player-utilities mx-auto flex w-full max-w-md flex-nowrap items-center justify-between gap-2 pt-1 sm:gap-3 sm:pt-2">
-                  <div className="flex min-w-0 flex-1 items-center gap-1">
+                {/* Bottom utilities. Phones get two comfortable, equal-width
+                    buttons; the volume slider only appears where a pointer can
+                    actually reach it without fighting the hardware keys. */}
+                <div className="player-utilities mt-4 flex w-full items-center justify-between gap-2 border-t border-white/10 pt-3.5 md:mt-5 md:pt-4">
+                  <div className="hidden min-w-0 flex-1 items-center gap-2 md:flex">
                     <button
                       type="button"
                       aria-label={isMuted || volume === 0 ? "Unmute" : "Mute"}
                       onClick={toggleMute}
-                      className="flex h-11 w-9 shrink-0 items-center justify-center rounded-full text-white/60 transition hover:text-white"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/60 transition hover:text-white"
                     >
                       {isMuted || volume === 0 ? (
                         <VolumeX size={17} />
@@ -1790,19 +1792,19 @@ const Player = () => {
                         setVolume(v);
                         if (v > 0) setIsMuted(false);
                       }}
-                      className="volume-slider w-full min-w-12 max-w-28"
+                      className="volume-slider w-full min-w-12 max-w-32"
                     />
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <SleepTimerControl dark />
+                  <div className="flex w-full items-center gap-2 md:w-auto md:shrink-0">
+                    <SleepTimerControl dark fullWidth />
                     <button
                       type="button"
                       aria-label={showQueue ? "Show artwork" : "Show queue"}
                       aria-controls="player-queue"
                       aria-pressed={showQueue}
                       onClick={() => setShowQueue(!showQueue)}
-                      className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                      className={`flex h-10 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition md:flex-none ${
                         showQueue ? "bg-white text-[#0f172a]" : "bg-white/10 text-white/80 hover:bg-white/20 hover:text-white"
                       }`}
                     >

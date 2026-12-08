@@ -342,6 +342,19 @@ input[type="range"].seek-bar {
   );
 }
 
+/* The record has to stay a full disc at every phone height. A viewport-only
+   clamp either overflows the artwork lane on short phones or leaves the
+   expanded player looking empty on tall ones, so width tracks both axes. */
+.player-vinyl {
+  width: clamp(9rem, min(72vw, 32vh), 17rem);
+}
+
+@media (min-width: 768px) {
+  .player-vinyl {
+    width: clamp(14rem, 38vh, 21rem);
+  }
+}
+
 .full-player-controls {
   position: relative;
   isolation: isolate;
@@ -412,6 +425,10 @@ input[type="range"].seek-bar {
     height: 100%;
   }
 
+  .player-vinyl {
+    width: clamp(9rem, 46vh, 16rem);
+  }
+
   .full-player-controls {
     max-width: 28rem;
     justify-self: center;
@@ -433,22 +450,29 @@ input[type="range"].seek-bar {
   }
 }
 
-@media (max-height: 740px) and (orientation: portrait) {
+/* Only genuinely short phones need a tighter card. The old rule kicked in at
+   740px tall and squeezed the controls on ordinary phones, which made the
+   whole player feel cramped. */
+@media (max-height: 640px) and (orientation: portrait) {
+  .player-vinyl {
+    width: clamp(7.5rem, 28vh, 13rem);
+  }
+
   .full-player-controls {
-    padding: 0.625rem;
+    padding: 0.875rem;
   }
 
   .full-player-controls > div:first-child {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.75rem;
   }
 
   .player-transport {
-    padding-top: 0.125rem;
-    padding-bottom: 0.125rem;
+    margin-top: 0;
   }
 
   .player-utilities {
-    padding-top: 0.125rem;
+    margin-top: 0.65rem;
+    padding-top: 0.65rem;
   }
 }
 
