@@ -947,8 +947,11 @@ function LibraryContent() {
             <h2 className="section-title">Liked songs</h2>
             {savedSongs.length > 0 && (
               <p className="mt-0.5 text-xs font-medium text-neutral-500">
-                {filteredSavedSongs.length} of {savedSongs.length}{" "}
-                {savedSongs.length === 1 ? "song" : "songs"}
+                {likedQuery.trim() && filteredSavedSongs.length !== savedSongs.length
+                  ? `${filteredSavedSongs.length} of ${savedSongs.length} ${
+                      savedSongs.length === 1 ? "song" : "songs"
+                    }`
+                  : `${savedSongs.length} ${savedSongs.length === 1 ? "song" : "songs"}`}
               </p>
             )}
           </div>
@@ -1050,13 +1053,13 @@ function LibraryContent() {
           <div className="mt-2 md:mt-2.5">{libraryHeader}</div>
         )}
 
-        <div className={`relative sticky top-0 z-20 -mx-3 bg-white/95 px-3 py-2 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none ${libraryHeader ? "mt-3 sm:mt-4" : "mt-2 md:mt-2.5"}`}>
+        <div className={`relative sticky top-0 z-20 -mx-3 border-b border-neutral-200/60 bg-white/95 px-3 py-2 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none ${libraryHeader ? "mt-3 sm:mt-4" : "mt-2 md:mt-2.5"}`}>
           <div
             ref={tablistRef}
             role="tablist"
             aria-label="Library collections"
             onScroll={measureTabs}
-            className="inline-flex w-auto max-w-full scroll-mt-4 flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:gap-2 sm:overflow-x-visible"
+            className="inline-flex w-auto max-w-full scroll-mt-4 flex-nowrap items-center gap-1 overflow-x-auto pb-1 no-scrollbar sm:gap-2 sm:overflow-x-visible"
           >
             {tabs.map((tab, idx) => {
               const isActive = activeTab === tab.key;
@@ -1074,7 +1077,7 @@ function LibraryContent() {
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => selectMainTab(tab.key)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`tap-sm inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-semibold transition sm:px-3.5 ${
+                  className={`tap-sm inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 text-xs font-semibold transition sm:px-3.5 ${
                     isActive
                       ? "border-accent bg-accent text-white"
                       : "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:text-neutral-900"
@@ -1152,7 +1155,8 @@ function LibraryContent() {
                         <div className="sticky z-10 -mx-1.5 flex items-center gap-2 border-b border-neutral-200/70 bg-white/95 px-1.5 py-1.5 backdrop-blur-md">
                           <Loader2 size={13} className="animate-spin text-neutral-500" aria-hidden="true" />
                           <span className="text-xs font-medium text-neutral-500">
-                            Downloading {downloading.length}
+                            Downloading {downloading.length}{" "}
+                            {downloading.length === 1 ? "song" : "songs"}
                           </span>
                         </div>
                         <div className="flex flex-col divide-y divide-neutral-200/70">
@@ -1195,9 +1199,13 @@ function LibraryContent() {
                             style={{ top: DOWNLOAD_STICKY_TOP }}
                             className="sticky z-10 -mx-1.5 flex items-center gap-2 border-b border-neutral-200/70 bg-white/95 px-1.5 py-1.5 backdrop-blur-md"
                           >
-                            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/[0.07] text-xs font-bold text-accent">
+                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/[0.07] text-xs font-bold text-accent">
                               {letter}
                             </div>
+                            <span className="text-xs font-medium text-neutral-500">
+                              {groupedDownloads[letter].length}{" "}
+                              {groupedDownloads[letter].length === 1 ? "song" : "songs"}
+                            </span>
                           </div>
                           <div className="flex flex-col divide-y divide-neutral-200/70">
                             {groupedDownloads[letter].map((song) => {
@@ -1508,7 +1516,7 @@ function LibraryContent() {
                                 className="btn-primary min-h-9 shrink-0 px-3.5 py-1.5 text-xs"
                               >
                                 <Play size={11} fill="currentColor" />
-                                Play Top 10
+                                Play all
                               </button>
                             </div>
 
@@ -1543,6 +1551,12 @@ function LibraryContent() {
                                       </p>
                                       <p className="mt-0.5 truncate text-xs font-medium leading-4 text-neutral-500">
                                         {song.author}
+                                        {song.playCount > 0 && (
+                                          <span className="sm:hidden">
+                                            {" "}· {song.playCount}{" "}
+                                            {song.playCount === 1 ? "play" : "plays"}
+                                          </span>
+                                        )}
                                       </p>
                                     </div>
                                     {song.playCount > 0 && (
@@ -1687,7 +1701,7 @@ function LibraryContent() {
                                             period.heading
                                           )
                                         }
-                                        className="btn-primary min-h-9 gap-1.5 px-3.5 py-1.5 text-xs"
+                                        className="btn-secondary min-h-9 gap-1.5 px-3.5 py-1.5 text-xs"
                                       >
                                         <Share2 size={13} />
                                         {feedback || "Share pick"}
@@ -1750,12 +1764,41 @@ function LibraryContent() {
                                       </h3>
                                       <p className="mt-0.5 text-xs font-medium text-neutral-500">
                                         {item.range}
+                                        {item.song && (
+                                          <>
+                                            <span aria-hidden="true"> · </span>
+                                            <span className="font-semibold text-accent">
+                                              {item.plays} {item.plays === 1 ? "play" : "plays"}
+                                            </span>
+                                          </>
+                                        )}
                                       </p>
                                     </div>
                                     {item.song && (
-                                      <span className="shrink-0 rounded-full bg-accent/[0.06] px-2 py-0.5 text-xs font-bold text-accent">
-                                        {item.plays} {item.plays === 1 ? "play" : "plays"}
-                                      </span>
+                                      <ActionMenu
+                                        label={`More actions for ${item.heading} highlight`}
+                                        triggerTitle="More highlight options"
+                                        className="shrink-0"
+                                      >
+                                        {({ close }) => (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              close();
+                                              handleShare(
+                                                "highlight",
+                                                item.key,
+                                                item.song,
+                                                item.heading
+                                              );
+                                            }}
+                                            className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                                          >
+                                            <Share2 size={15} aria-hidden="true" />
+                                            {feedback || "Share highlight"}
+                                          </button>
+                                        )}
+                                      </ActionMenu>
                                     )}
                                   </div>
 
@@ -1788,31 +1831,6 @@ function LibraryContent() {
                                           <Play size={12} fill="currentColor" className="ml-0.5" />
                                         </span>
                                       </button>
-                                      <div className="mt-2.5 flex justify-end">
-                                        <ActionMenu
-                                          label={`More actions for ${item.heading} highlight`}
-                                          triggerTitle="More highlight options"
-                                        >
-                                          {({ close }) => (
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                close();
-                                                handleShare(
-                                                  "highlight",
-                                                  item.key,
-                                                  item.song,
-                                                  item.heading
-                                                );
-                                              }}
-                                              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
-                                            >
-                                              <Share2 size={15} aria-hidden="true" />
-                                              {feedback || "Share highlight"}
-                                            </button>
-                                          )}
-                                        </ActionMenu>
-                                      </div>
                                     </>
                                   ) : (
                                     <div className="mt-3 flex flex-1 flex-col items-center justify-center py-6 text-center">
@@ -1848,6 +1866,7 @@ function LibraryContent() {
                           <input
                             type="text"
                             placeholder="Playlist name..."
+                            aria-label="Playlist name"
                             value={newName}
                             onChange={(e) => setNewName(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && createPlaylist()}
@@ -1878,12 +1897,24 @@ function LibraryContent() {
                       )}
 
                       {playlists.length === 0 ? (
-                        <EmptyState
-                          compact
-                          icon={ListMusic}
-                          title="No playlists yet"
-                          description="Create a playlist to group songs for any moment."
-                        />
+                        !showCreate && (
+                          <EmptyState
+                            compact
+                            icon={ListMusic}
+                            title="No playlists yet"
+                            description="Create a playlist to group songs for any moment."
+                            action={
+                              <button
+                                type="button"
+                                onClick={() => setShowCreate(true)}
+                                className="btn-primary min-h-9 px-4 py-2 text-xs"
+                              >
+                                <Plus size={13} />
+                                Create playlist
+                              </button>
+                            }
+                          />
+                        )
                       ) : (
                         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                           {playlists.map((pl) => {
@@ -1907,21 +1938,28 @@ function LibraryContent() {
                                     router.push(`/playlists/${pl.id}`);
                                   }
                                 }}
-                                className="group relative flex cursor-pointer items-start gap-3 rounded-xl border border-neutral-200 bg-white p-3 text-left shadow-xs transition-colors duration-150 hover:border-neutral-300 hover:bg-neutral-50/50"
+                                className="group relative flex cursor-pointer items-start gap-3 rounded-xl border border-neutral-200 bg-white p-3 text-left shadow-xs transition duration-150 hover:border-neutral-300 hover:bg-neutral-50/50 hover:shadow-sm"
                               >
-                                <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-accent/10 bg-accent/[0.06] text-accent">
+                                <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-accent/10 bg-accent/[0.06] text-accent transition-colors duration-150 group-hover:border-accent/20 group-hover:bg-accent/[0.09]">
                                   <ListMusic size={20} />
                                   <span className="absolute bottom-0 right-0 rounded-tl-lg bg-white/95 px-1.5 py-0.5 text-xs font-bold tabular-nums text-neutral-600 shadow-sm">
                                     {trackCount}
                                   </span>
                                 </div>
                                 <div className="min-w-0 flex-1 pt-0.5">
-                                  <h3 className="truncate text-sm font-semibold tracking-tight text-neutral-900">
+                                  <h3 className="truncate text-sm font-semibold tracking-tight text-neutral-900 transition-colors group-hover:text-accent">
                                     {pl.name}
                                   </h3>
-                                  <p className="mt-0.5 truncate text-xs font-medium text-neutral-500">
+                                  <p
+                                    className="mt-0.5 truncate text-xs font-medium text-neutral-500"
+                                    aria-label={
+                                      created
+                                        ? `${trackCount} ${trackCount === 1 ? "song" : "songs"}, created ${created}`
+                                        : undefined
+                                    }
+                                  >
                                     {trackCount === 1 ? "1 song" : `${trackCount} songs`}
-                                    {created && <span aria-hidden="true"> · Created {created}</span>}
+                                    {created && <span aria-hidden="true"> · {created}</span>}
                                   </p>
                                 </div>
                                 <ActionMenu
