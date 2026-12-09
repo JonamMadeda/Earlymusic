@@ -28,7 +28,7 @@ const Sidebar = () => {
 
   return (
     <aside className="sticky top-0 hidden h-full w-[240px] flex-shrink-0 md:flex lg:w-[260px] bg-white border-r border-neutral-200">
-      <div className="flex h-full w-full flex-col p-5 pb-20">
+      <div className="flex h-full w-full flex-col p-5 pb-22">
 
         {/* Brand */}
         <Link href="/" className="mb-5 flex items-center px-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/50 rounded-lg">

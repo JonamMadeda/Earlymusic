@@ -1308,11 +1308,18 @@ const Player = () => {
         className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] left-0 right-0 z-[900] hidden min-[600px]:block md:bottom-0 cursor-pointer touch-manipulation select-none"
         onClick={openFullPlayer}
       >
-        <div className="relative overflow-hidden border-t border-neutral-200 bg-white shadow-sm">
-          <ThinProgress audioRef={audioRef} duration={duration} onSeek={handleSeek} />
+        <div className="relative border-t border-neutral-200 bg-white shadow-sm">
+          <div className="mx-auto max-w-screen-2xl px-5 lg:px-8">
+            <ThinProgress
+              variant="bar"
+              audioRef={audioRef}
+              duration={duration}
+              onSeek={handleSeek}
+            />
+          </div>
 
           {/* Body */}
-          <div className="relative z-10 h-[76px] px-5 lg:px-8">
+          <div className="relative z-10 h-[66px] px-5 lg:px-8">
             <div className="mx-auto flex h-full max-w-screen-2xl items-center gap-x-5">
               {/* Left — song info */}
               <div className="flex w-[180px] shrink-0 items-center gap-3 sm:w-[220px] md:w-[260px]">
@@ -1355,7 +1362,7 @@ const Player = () => {
                     className={`hidden rounded-full p-2 transition-colors active:scale-90 md:flex ${
                       isShuffle
                         ? "text-accent"
-                        : "text-neutral-400 hover:text-neutral-900"
+                        : "text-neutral-500 hover:text-neutral-900"
                     }`}
                   >
                     <Shuffle size={15} />
@@ -1402,7 +1409,7 @@ const Player = () => {
                     className={`hidden rounded-full p-2 transition-colors active:scale-90 md:flex ${
                       repeatActive
                         ? "text-accent"
-                        : "text-neutral-400 hover:text-neutral-900"
+                        : "text-neutral-500 hover:text-neutral-900"
                     }`}
                   >
                     <RepeatIcon size={15} />
@@ -1418,7 +1425,7 @@ const Player = () => {
                   aria-label={isLiked ? "Remove from saved songs" : "Save song"}
                   onClick={(e) => { e.stopPropagation(); toggleLike(); }}
                   className={`rounded-full p-2 transition ${
-                    isLiked ? "text-accent" : "text-neutral-400 hover:text-accent"
+                    isLiked ? "text-accent" : "text-neutral-500 hover:text-accent"
                   }`}
                 >
                   <Heart size={18} fill={isLiked ? "currentColor" : "none"} />
@@ -1432,7 +1439,7 @@ const Player = () => {
                       ? "text-green-600"
                       : shareFeedback === "failed"
                         ? "text-red-600"
-                        : "text-neutral-400 hover:text-accent"
+                        : "text-neutral-500 hover:text-accent"
                   }`}
                 >
                   {shareFeedback === "copied" ? (
@@ -1448,7 +1455,7 @@ const Player = () => {
                     type="button"
                     aria-label={isMuted || volume === 0 ? "Unmute" : "Mute"}
                     onClick={(e) => { e.stopPropagation(); toggleMute(); }}
-                    className="rounded-full p-2 text-neutral-400 transition hover:text-accent"
+                    className="rounded-full p-2 text-neutral-500 transition hover:text-accent"
                   >
                     {isMuted || volume === 0 ? (
                       <VolumeX size={18} />

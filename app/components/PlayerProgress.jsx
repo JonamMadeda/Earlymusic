@@ -89,13 +89,18 @@ const seekProps = (scrub, label) => ({
 });
 
 /**
- * The 4px progress strip on the player bar and the floating mini card. The
- * visible track stays thin, but the input covers 16px so a thumb can actually
- * hit it — the empty padding below the track belongs to the seek target.
+ * The progress strip used by the player bar and the floating mini card.
  *
- * `interactive={false}` paints the same strip without the input. The mini card
- * is a tap-to-open surface and its whole width is the open target, so scrubbing
- * lives on the expanded player's SeekBar instead.
+ * `variant="bar"` (desktop) is a contained track with a visible rail and a
+ * thumb that is always on screen. The strip used to be a 4px full-bleed line
+ * at the very top edge of the bar: the rail disappeared against white and the
+ * hover thumb was half-clipped by the bar's overflow. Here the rail is a
+ * neutral-300 4px line centred in a 14px row, so it reads as a control and the
+ * thumb has room to sit above and below the line.
+ *
+ * `variant="edge"` (mobile card) keeps the original 4px strip painted inside
+ * the rounded card, where it reads fine. `interactive={false}` paints the same
+ * strip without the input because the whole card is the tap-to-open target.
  */
 export const ThinProgress = ({
   audioRef,
@@ -103,8 +108,34 @@ export const ThinProgress = ({
   onSeek,
   trackClassName = "",
   interactive = true,
+  variant = "edge",
 }) => {
   const scrub = useScrub(audioRef, duration, onSeek);
+
+  if (variant === "bar") {
+    return (
+      <div className="group relative flex h-3.5 items-center">
+        <div className="relative h-1 w-full rounded-full bg-neutral-300">
+          <div
+            className={`h-full rounded-full bg-gradient-to-r from-accent to-accent/75 transition-[width] duration-150 ${trackClassName}`}
+            style={{ width: `${scrub.percent}%` }}
+          />
+        </div>
+        <input
+          {...seekProps(scrub, "Seek through song")}
+          onClick={(event) => event.stopPropagation()}
+          className="progress-strip absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
+        />
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute top-1/2 z-30 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-white bg-accent shadow-md transition-[opacity,transform] group-hover:scale-110 group-focus-within:scale-110 ${
+            scrub.max > 0 ? "opacity-100" : "opacity-0"
+          }`}
+          style={{ left: `${scrub.percent}%`, marginLeft: "-7px" }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="group relative h-1 bg-neutral-100">
@@ -163,9 +194,9 @@ export const TimeReadout = ({ audioRef, duration }) => {
   const total = Number.isFinite(duration) && duration > 0 ? duration : 0;
 
   return (
-    <div className="flex items-center gap-1 text-xs font-medium tabular-nums text-neutral-400">
+    <div className="flex items-center gap-1 text-xs font-medium tabular-nums text-neutral-500">
       <span>{formatTime(time)}</span>
-      <span className="text-neutral-300">/</span>
+      <span className="text-neutral-400">/</span>
       <span>-{formatTime(Math.max(0, total - time))}</span>
     </div>
   );

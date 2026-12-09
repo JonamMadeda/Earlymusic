@@ -156,10 +156,12 @@
   min-width: 0;
 }
 
-/* Exception: the player bar's progress strip is a 4px line drawn behind a
-   transparent range input. At the 44px minimum that input covers the top two
-   thirds of the mini-player card, so a tap meant for opening the player landed
-   on it and seeked instead. It keeps its own hit height. */
+/* Exception: the progress strips sit on a surface whose whole width is a
+   tap-to-open target (the desktop bar and the mobile mini card). A range
+   input's coarse-pointer 44px minimum would swallow that surface, so each
+   strip sets its own hit height — 16px on the mini card, 14px in the desktop
+   bar — and a tap meant for opening the player does not land on the seek
+   input instead. */
 input[type="range"].progress-strip {
   min-height: 0;
 }
