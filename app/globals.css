@@ -423,9 +423,20 @@ input[type="range"].seek-bar {
   .full-player-body {
     display: grid;
     grid-template-columns: minmax(0, 0.8fr) minmax(20rem, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     align-items: center;
     gap: 1.5rem;
     padding: 0 1.5rem;
+  }
+
+  /* The queue shares the short body with the controls. As a grid item it used
+     to size itself to all of its rows (thousands of pixels) and then centre
+     that block, which pushed the whole list above the viewport. Stretch it to
+     the body and let PlayerQueue's own list scroll. */
+  #player-queue {
+    align-self: stretch;
+    height: 100%;
+    min-height: 0;
   }
 
   .full-player-artwork {
@@ -440,7 +451,14 @@ input[type="range"].seek-bar {
     max-width: 28rem;
     justify-self: center;
     margin-bottom: 0;
-    padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* The card has to fit between the header and the bottom edge. One title line
+     is enough to identify the track; the second one pushed the utilities — and
+     the timer button — below the viewport. */
+  .full-player-controls h2 {
+    -webkit-line-clamp: 1;
   }
 
   .full-player-controls > div:first-child {
@@ -453,6 +471,21 @@ input[type="range"].seek-bar {
   }
 
   .player-utilities {
+    padding-top: 0.25rem;
+  }
+}
+
+/* 320px-tall landscape phones (old iPhone SE, small Android) leave about 8px
+   less room than the card needs. Trim the vertical padding rather than letting
+   the bottom edge, and the timer row with it, get cut off. */
+@media (max-height: 380px) and (orientation: landscape) {
+  .full-player-controls {
+    padding-top: 0.25rem;
+    padding-bottom: calc(0.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .player-utilities {
+    margin-top: 0.25rem;
     padding-top: 0.25rem;
   }
 }

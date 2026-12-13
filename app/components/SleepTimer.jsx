@@ -90,7 +90,7 @@ export function SleepTimerControl({ dark = false, fullWidth = false }) {
       {open && (
         <div
           role="menu"
-          className={`absolute bottom-full right-0 z-[1000] mb-2 w-56 rounded-2xl border p-2 shadow-2xl ${
+          className={`absolute bottom-full left-0 right-auto z-[1000] mb-2 max-h-[calc(100dvh-8rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-2xl border p-2 shadow-2xl md:left-auto md:right-0 ${
             dark
               ? "border-white/15 bg-[#111a2c] text-white"
               : "border-neutral-200 bg-white text-neutral-900"

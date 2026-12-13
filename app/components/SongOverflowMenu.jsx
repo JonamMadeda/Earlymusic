@@ -225,7 +225,7 @@ const SongOverflowMenu = ({
         <div
           role="dialog"
           aria-label="Song actions"
-          className="absolute right-0 top-full z-[1000] mt-2 w-72 rounded-2xl border border-neutral-200 bg-white p-2 shadow-2xl"
+          className="absolute right-0 top-full z-[1000] mt-2 max-h-[calc(100dvh-6rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-2xl border border-neutral-200 bg-white p-2 shadow-2xl"
         >
           {view === "menu" && (
             <>

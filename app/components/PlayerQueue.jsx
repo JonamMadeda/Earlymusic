@@ -36,10 +36,10 @@ const PlayerQueue = ({
   }, [currentSongId]);
 
   const actionClass =
-    "flex h-8 w-8 items-center justify-center rounded-full text-white/45 transition hover:bg-white/10 hover:text-white";
+    "flex h-9 w-9 items-center justify-center rounded-full text-white/45 transition hover:bg-white/10 hover:text-white sm:h-8 sm:w-8";
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
+    <div className="@container flex h-full flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/80">
@@ -83,17 +83,20 @@ const PlayerQueue = ({
               <div
                 key={item.id ?? index}
                 data-current={isCurrent ? "true" : undefined}
-                className={`flex items-center gap-1 rounded-2xl p-1.5 transition ${
+                className={`flex flex-wrap items-center gap-1 rounded-2xl p-1.5 transition ${
                   isCurrent
                     ? "border border-white/15 bg-white/10 shadow-sm"
                     : "border border-transparent hover:bg-white/5"
                 }`}
               >
+                {/* Narrow queue columns (phones, and the landscape split
+                    view) put the row actions on their own line. Four icons
+                    used to squeeze the title down to a few letters or none. */}
                 <button
                   type="button"
                   onClick={() => onSelect(item)}
                   aria-current={isCurrent ? "true" : undefined}
-                  className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  className="flex w-full min-w-0 items-center gap-2.5 rounded-xl p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-white/60 @min-[24rem]:w-auto @min-[24rem]:flex-1"
                 >
                   <span className="w-4 shrink-0 text-center text-[11px] tabular-nums text-white/45">
                     {index + 1}
@@ -120,7 +123,7 @@ const PlayerQueue = ({
                 </button>
 
                 {editable && (
-                  <span className="flex shrink-0 items-center">
+                  <span className="ml-auto flex shrink-0 items-center">
                     <button
                       type="button"
                       aria-label={`Move ${item.title} up`}
