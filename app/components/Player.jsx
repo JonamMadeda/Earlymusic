@@ -1929,7 +1929,7 @@ const Player = () => {
           <div className="full-player-body relative z-10 mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(21rem,0.9fr)] md:items-center md:gap-14 md:px-10 md:py-6 lg:gap-24">
             {!showQueue && (
               <div className="full-player-artwork relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-6 py-2 md:h-full md:px-0 md:py-0" aria-hidden="true">
-                <div className="player-artwork-glow pointer-events-none absolute left-1/2 top-1/2 aspect-square w-full max-w-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full md:max-w-[32rem]" />
+                <div className="player-artwork-glow pointer-events-none absolute left-1/2 top-1/2 aspect-square w-full max-w-[21rem] -translate-x-1/2 -translate-y-1/2 rounded-full md:max-w-[32rem]" />
                 <VinylArtwork
                   title={song.title}
                   isPlaying={isPlaying}

@@ -353,7 +353,7 @@ input[type="range"].seek-bar {
    clamp either overflows the artwork lane on short phones or leaves the
    expanded player looking empty on tall ones, so width tracks both axes. */
 .player-vinyl {
-  width: clamp(9rem, min(72vw, 32vh), 17rem);
+  width: clamp(8rem, min(62vw, 28vh), 14.5rem);
 }
 
 @media (min-width: 768px) {
@@ -489,7 +489,7 @@ input[type="range"].seek-bar {
    whole player feel cramped. */
 @media (max-height: 640px) and (orientation: portrait) {
   .player-vinyl {
-    width: clamp(7.5rem, 28vh, 13rem);
+    width: clamp(7rem, 24vh, 11.5rem);
   }
 
   .full-player-controls {
