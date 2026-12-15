@@ -8,6 +8,9 @@ import { useSyncExternalStore } from "react";
 // every usePlayer() consumer in the tree.
 const SERVER_SNAPSHOT = Object.freeze({
   isPlaying: false,
+  // The listener's intent, which outlives a pause the OS performed (machine
+  // sleep, lock screen). Surfaces that must not cut a session off use it.
+  wantsPlayback: false,
   currentTime: 0,
   duration: 0,
   songId: null,

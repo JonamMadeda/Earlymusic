@@ -38,6 +38,12 @@ describe("service worker updates", () => {
     expect(registrar).toContain("if (!controllerSeen) {");
   });
 
+  it("treats a system-paused song as still in progress", () => {
+    // The OS can pause the element while a machine sleeps; the listener never
+    // stopped the session, so an update must not reload it into a silent state.
+    expect(registrar).toContain("state.isPlaying === true || state.wantsPlayback === true");
+  });
+
   it("leaves updates waiting for the app instead of taking over on install", () => {
     expect(worker).toContain("if (!self.registration?.active) self.skipWaiting();");
   });

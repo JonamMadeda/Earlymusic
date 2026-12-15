@@ -27,7 +27,13 @@ export default function SWRegister() {
     let reloadPending = false;
     let reloading = false;
 
-    const isPlaying = () => getPlaybackSnapshot().isPlaying === true;
+    const isPlaying = () => {
+      const state = getPlaybackSnapshot();
+      // A machine that sleeps pauses the element without the listener asking.
+      // Intent still counts as "in a song", so an update must not reload the
+      // page and leave the session restored silent.
+      return state.isPlaying === true || state.wantsPlayback === true;
+    };
 
     // A deploy must never cut a song off. Promoting the waiting worker also
     // retires the old caches, so it only happens while the app is in the

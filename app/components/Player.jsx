@@ -53,6 +53,11 @@ const AUTO_ADVANCE_DELAY = 1200;
 // Backoff between attempts to restart a play() that was rejected.
 const PLAY_RETRY_DELAYS = [500, 1000, 2000];
 const PREV_DOUBLE_PRESS_WINDOW = 2000;
+// Debounce physical earphone jack insertion/removal bounce so playback never
+// fires into a half-seated connector or reacts twice to one unplug event.
+const DEVICE_SETTLE_MS = 700;
+// Window around an OS pause within which a devicechange is treated as an unplug.
+const DEVICE_PAUSE_CORRELATION_MS = 1000;
 
 const Player = () => {
   const audioRef = useRef(null);
@@ -144,6 +149,28 @@ const Player = () => {
   );
 
   const playRef = useRef(false);
+  // Active playback intent (true while playing or actively starting playback).
+  // Cleared on deliberate pauses, sleep timer, end of queue, and OS/other-app
+  // pauses so background surfaces never fight another app for audio focus.
+  const wantsPlaybackRef = useRef(false);
+  // Set when Player itself invokes audio.pause() so onPause can distinguish an
+  // intentional stop from an OS audio-focus loss or headphone unplug.
+  const expectingPauseRef = useRef(false);
+  // Monotonic token incremented whenever playback is paused, stopped, or
+  // reloaded so stale in-flight play() promises cannot overwrite newer state.
+  const playAttemptTokenRef = useRef(0);
+  const playAttemptInFlightRef = useRef(null);
+  const pausedDuringLoadIdRef = useRef(null);
+  const audioSongIdRef = useRef(null);
+  const audioErrorRef = useRef(false);
+  // Tracks an OS pause caused by unplugging headphones so plugging headphones
+  // back in while visible can resume seamlessly without fighting other apps.
+  const pausedByUnplugRef = useRef(false);
+  const unplugSettledRef = useRef(false);
+  const pendingUnplugPauseAtRef = useRef(0);
+  const lastDeviceChangeAtRef = useRef(0);
+  const deviceChangeTimerRef = useRef(null);
+  const deviceSignatureRef = useRef(null);
   const loadIdRef = useRef(0);
   const isPlayingRef = useRef(false);
   const skipWhilePausedRef = useRef(false);
@@ -188,6 +215,14 @@ const Player = () => {
   const lastFocusedRef = useRef(null);
   const historyPushedRef = useRef(false);
   const swipeStartRef = useRef(null);
+
+  useEffect(() => {
+    audioSongIdRef.current = audioSongId;
+  }, [audioSongId]);
+
+  useEffect(() => {
+    audioErrorRef.current = audioError;
+  }, [audioError]);
 
   useEffect(() => {
     isPlayingRef.current = isPlaying;
@@ -337,31 +372,85 @@ const Player = () => {
   }, [clearAutoAdvanceTimer]);
 
   // One place starts playback. A rejected play() is retried through the same
-  // budget as media errors, so a stalled range request or a brief audio-focus
-  // fight cannot silently leave the player stopped mid-queue.
+  // budget as media errors, so a stalled range request cannot silently leave the
+  // player stopped mid-queue, while AbortError/NotAllowedError and active device
+  // changes stay paused cleanly instead of fighting other apps or hardware.
   const attemptPlay = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
     const loadId = loadIdRef.current;
+    if (!audio.paused) {
+      playAttemptInFlightRef.current = null;
+      playFailuresRef.current = 0;
+      playRef.current = false;
+      expectingPauseRef.current = false;
+      wantsPlaybackRef.current = true;
+      reportPlayback({ wantsPlayback: true });
+      isPlayingRef.current = true;
+      setIsPlaying(true);
+      setIsBuffering(false);
+      return;
+    }
+    if (
+      playAttemptInFlightRef.current &&
+      playAttemptInFlightRef.current.loadId === loadId &&
+      playAttemptInFlightRef.current.token === playAttemptTokenRef.current
+    ) {
+      return;
+    }
+    const attemptToken = ++playAttemptTokenRef.current;
+    playAttemptInFlightRef.current = { loadId, token: attemptToken };
     const promise = audio.play();
-    if (!promise || typeof promise.then !== "function") return;
+    if (!promise || typeof promise.then !== "function") {
+      playAttemptInFlightRef.current = null;
+      return;
+    }
     promise
       .then(() => {
-        if (loadId !== loadIdRef.current) return;
+        if (
+          playAttemptInFlightRef.current?.token === attemptToken &&
+          playAttemptInFlightRef.current?.loadId === loadId
+        ) {
+          playAttemptInFlightRef.current = null;
+        }
+        if (loadId !== loadIdRef.current || attemptToken !== playAttemptTokenRef.current) return;
+        if (audio.paused) return;
         playFailuresRef.current = 0;
         playRef.current = false;
+        expectingPauseRef.current = false;
+        wantsPlaybackRef.current = true;
+        reportPlayback({ wantsPlayback: true });
         setIsPlaying(true);
         setIsBuffering(false);
       })
       .catch((error) => {
-        // A newer load owns the attempt now; an abort is that newer load.
-        if (loadId !== loadIdRef.current) return;
-        if (error?.name === "AbortError") return;
+        if (
+          playAttemptInFlightRef.current?.token === attemptToken &&
+          playAttemptInFlightRef.current?.loadId === loadId
+        ) {
+          playAttemptInFlightRef.current = null;
+        }
+        // A newer load or pause owns the attempt now.
+        if (loadId !== loadIdRef.current || attemptToken !== playAttemptTokenRef.current) return;
+        // Playback was interrupted by pause(), unplug, or audio focus loss.
+        // Do not retry or reload behind the scenes.
+        if (error?.name === "AbortError") {
+          if (errorCountRef.current > 0) return;
+          playRef.current = false;
+          isPlayingRef.current = false;
+          wantsPlaybackRef.current = false;
+          reportPlayback({ wantsPlayback: false });
+          setIsPlaying(false);
+          setIsBuffering(false);
+          return;
+        }
         // The browser refused playback (autoplay policy, or another app holds
         // the audio output). Stay paused rather than fight it or skip the queue.
         if (error?.name === "NotAllowedError") {
           playRef.current = false;
           isPlayingRef.current = false;
+          wantsPlaybackRef.current = false;
+          reportPlayback({ wantsPlayback: false });
           setIsPlaying(false);
           setIsBuffering(false);
           return;
@@ -369,6 +458,16 @@ const Player = () => {
         // A media error already scheduled its own recovery; don't double up.
         if (errorCountRef.current > 0) return;
         if (!playRef.current) return;
+        // Never reload/retry audio while headphones are mid-insertion/removal.
+        if (Date.now() - lastDeviceChangeAtRef.current < DEVICE_SETTLE_MS) {
+          playRef.current = false;
+          isPlayingRef.current = false;
+          wantsPlaybackRef.current = false;
+          reportPlayback({ wantsPlayback: false });
+          setIsPlaying(false);
+          setIsBuffering(false);
+          return;
+        }
         handlePlayFailureRef.current?.();
       });
   }, []);
@@ -377,7 +476,7 @@ const Player = () => {
   // "playing" snapshot behind would make the hero claim a track that is gone.
   useEffect(() => {
     return () => {
-      reportPlayback({ isPlaying: false, currentTime: 0, duration: 0, songId: null });
+      reportPlayback({ isPlaying: false, wantsPlayback: false, currentTime: 0, duration: 0, songId: null });
     };
   }, []);
 
@@ -386,8 +485,17 @@ const Player = () => {
     if (sleepTimerStopSignal === handledSleepStopRef.current) return;
     handledSleepStopRef.current = sleepTimerStopSignal;
 
+    playAttemptTokenRef.current += 1;
+    playAttemptInFlightRef.current = null;
+    pausedDuringLoadIdRef.current = null;
     playRef.current = false;
     isPlayingRef.current = false;
+    wantsPlaybackRef.current = false;
+    expectingPauseRef.current = true;
+    pausedByUnplugRef.current = false;
+    unplugSettledRef.current = false;
+    pendingUnplugPauseAtRef.current = 0;
+    reportPlayback({ wantsPlayback: false });
     setIsPlaying(false);
     setIsBuffering(false);
     clearAutoAdvanceTimer();
@@ -553,7 +661,7 @@ const Player = () => {
 
     if (isPlaying) {
       attemptPlay();
-    } else {
+    } else if (!audioRef.current.paused) {
       audioRef.current.pause();
     }
   }, [isPlaying, attemptPlay]);
@@ -644,6 +752,8 @@ const Player = () => {
         // looping forever; a manual pick or retry starts a fresh cycle.
         failedSongIdsRef.current.clear();
         isPlayingRef.current = false;
+        wantsPlaybackRef.current = false;
+        reportPlayback({ wantsPlayback: false });
         setIsPlaying(false);
         setIsBuffering(false);
         return;
@@ -715,13 +825,24 @@ const Player = () => {
 
 
   const setPlayState = useCallback((playing) => {
+    pausedByUnplugRef.current = false;
+    unplugSettledRef.current = false;
+    pendingUnplugPauseAtRef.current = 0;
+    pausedDuringLoadIdRef.current = playing ? null : loadIdRef.current;
     playRef.current = playing;
     isPlayingRef.current = playing;
+    wantsPlaybackRef.current = playing;
+    reportPlayback({ wantsPlayback: playing });
     // An explicit command starts a fresh retry budget for the current source.
     playFailuresRef.current = 0;
     if (!playing) {
+      expectingPauseRef.current = true;
+      playAttemptTokenRef.current += 1;
+      playAttemptInFlightRef.current = null;
       clearAutoAdvanceTimer();
       audioRef.current?.pause();
+    } else {
+      expectingPauseRef.current = false;
     }
     setIsPlaying(playing);
   }, [clearAutoAdvanceTimer]);
@@ -873,6 +994,7 @@ const Player = () => {
         if (!playRef.current) return;
         if (audioRef.current) {
           loadIdRef.current += 1;
+          playAttemptInFlightRef.current = null;
           audioRef.current.load();
         }
       }, delay);
@@ -903,6 +1025,7 @@ const Player = () => {
         autoAdvanceTimerRef.current = null;
         if (audioRef.current && errorCountRef.current <= MAX_AUTO_RETRIES) {
           loadIdRef.current += 1;
+          playAttemptInFlightRef.current = null;
           audioRef.current.load();
         }
       }, 800);
@@ -940,8 +1063,6 @@ const Player = () => {
         : [{ src: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" }],
     });
 
-    navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
-
     navigator.mediaSession.setActionHandler("play", () => setPlayState(true));
     navigator.mediaSession.setActionHandler("pause", () => setPlayState(false));
     navigator.mediaSession.setActionHandler("stop", () => setPlayState(false));
@@ -972,19 +1093,28 @@ const Player = () => {
         navigator.mediaSession.setActionHandler(action, null);
       }
     };
-  }, [song, isPlaying, setPlayState, onPlayNext, onPlayPrevious, seekBy, handleSeek, syncMediaPosition]);
+  }, [song, setPlayState, onPlayNext, onPlayPrevious, seekBy, handleSeek, syncMediaPosition]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("mediaSession" in navigator) || !song) return;
+    navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
+    syncMediaPosition();
+  }, [song, isPlaying, syncMediaPosition]);
 
   // The browser can pause and resume the element while the tab is in the
   // background (audio focus, headset changes) and not every event reaches
   // React in time. Re-read the element's real state whenever the page comes
   // back, so the bar, the hero and the lock screen never disagree with it.
+  // Also clear any pending unplug-resume intent if the user leaves the app
+  // while already paused, so plugging headphones in later for another app
+  // never steals audio focus.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const syncFromElement = () => {
       const audio = audioRef.current;
       if (!audio) return;
       // A pending play() owns the state right now; don't cancel it.
-      if (playRef.current) return;
+      if (playRef.current || playAttemptInFlightRef.current) return;
       const paused = audio.paused;
       isPlayingRef.current = !paused;
       setIsPlaying(!paused);
@@ -993,7 +1123,14 @@ const Player = () => {
       }
     };
     const onVisibility = () => {
-      if (document.visibilityState !== "visible") syncFromElement();
+      if (document.visibilityState !== "visible") {
+        syncFromElement();
+        if (audioRef.current?.paused) {
+          pausedByUnplugRef.current = false;
+          unplugSettledRef.current = false;
+          pendingUnplugPauseAtRef.current = 0;
+        }
+      }
     };
     window.addEventListener("focus", syncFromElement);
     window.addEventListener("pageshow", syncFromElement);
@@ -1013,6 +1150,108 @@ const Player = () => {
     };
   }, []);
 
+  // Resume cleanly after an earphone unplug once earphones are plugged back in.
+  // Debounces rapid jack insertion/removal bounces so we never play into a
+  // half-seated plug, never play out of speakers when unplugging, and never
+  // resume in the background or steal audio from another app.
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices) return;
+    const mediaDevices = navigator.mediaDevices;
+    if (typeof mediaDevices.addEventListener !== "function") return;
+
+    let cancelled = false;
+
+    const clearDeviceTimer = () => {
+      if (deviceChangeTimerRef.current) {
+        clearTimeout(deviceChangeTimerRef.current);
+        deviceChangeTimerRef.current = null;
+      }
+    };
+
+    const readOutputSignature = async () => {
+      if (typeof mediaDevices.enumerateDevices !== "function") return null;
+      try {
+        const devices = await mediaDevices.enumerateDevices();
+        if (!Array.isArray(devices)) return null;
+        return devices
+          .filter((d) => d?.kind === "audiooutput")
+          .map((d) => `${d.deviceId || ""}:${d.groupId || ""}`)
+          .sort();
+      } catch {
+        return null;
+      }
+    };
+
+    readOutputSignature().then((sig) => {
+      if (!cancelled && sig) deviceSignatureRef.current = sig;
+    });
+
+    const handleSettledDeviceChange = async () => {
+      deviceChangeTimerRef.current = null;
+      if (cancelled) return;
+
+      const prevSig = deviceSignatureRef.current;
+      const nextSig = await readOutputSignature();
+      if (cancelled) return;
+      if (nextSig) deviceSignatureRef.current = nextSig;
+
+      // The first settled devicechange cluster after an unplug pause is the
+      // unplug itself completing — stay silent so audio never leaks to speakers.
+      if (pausedByUnplugRef.current && !unplugSettledRef.current) {
+        unplugSettledRef.current = true;
+        return;
+      }
+
+      if (!pausedByUnplugRef.current || !unplugSettledRef.current) return;
+
+      const audio = audioRef.current;
+      if (!audio || !audio.paused) return;
+      if (audioSongIdRef.current !== activeSongIdRef.current) return;
+      if (audioErrorRef.current) return;
+
+      const isVisible =
+        typeof document === "undefined" || document.visibilityState === "visible";
+      if (!isVisible) return;
+
+      if (prevSig && nextSig) {
+        const prevSet = new Set(prevSig);
+        const nextSet = new Set(nextSig);
+        const added = nextSig.some((id) => !prevSet.has(id));
+        const removed = prevSig.some((id) => !nextSet.has(id));
+        if (removed && !added) return;
+      }
+
+      pausedByUnplugRef.current = false;
+      unplugSettledRef.current = false;
+      pendingUnplugPauseAtRef.current = 0;
+      setPlayState(true);
+    };
+
+    const onDeviceChange = () => {
+      const now = Date.now();
+      lastDeviceChangeAtRef.current = now;
+
+      if (
+        pendingUnplugPauseAtRef.current > 0 &&
+        now - pendingUnplugPauseAtRef.current <= DEVICE_PAUSE_CORRELATION_MS
+      ) {
+        pausedByUnplugRef.current = true;
+        unplugSettledRef.current = false;
+        pendingUnplugPauseAtRef.current = 0;
+      }
+
+      clearDeviceTimer();
+      deviceChangeTimerRef.current = setTimeout(handleSettledDeviceChange, DEVICE_SETTLE_MS);
+    };
+
+    mediaDevices.addEventListener("devicechange", onDeviceChange);
+    return () => {
+      cancelled = true;
+      clearDeviceTimer();
+      mediaDevices.removeEventListener("devicechange", onDeviceChange);
+    };
+  }, [setPlayState]);
+
   useEffect(() => {
     if (!song) return;
 
@@ -1028,7 +1267,11 @@ const Player = () => {
     }
 
     const loadId = ++loadIdRef.current;
+    playAttemptInFlightRef.current = null;
     loadedSourceRef.current = null;
+    pausedByUnplugRef.current = false;
+    unplugSettledRef.current = false;
+    pendingUnplugPauseAtRef.current = 0;
     let cancelled = false;
 
     const loadAudio = async () => {
@@ -1067,12 +1310,21 @@ const Player = () => {
         setAudioSongId(loadingSongId);
         loadedSourceRef.current = { songId: loadingSongId, publicUrl };
 
-        playRef.current = !skipWhilePausedRef.current;
+        const shouldPlay =
+          !skipWhilePausedRef.current && pausedDuringLoadIdRef.current !== loadId;
         skipWhilePausedRef.current = false;
+        if (pausedDuringLoadIdRef.current === loadId) {
+          pausedDuringLoadIdRef.current = null;
+        }
+        playRef.current = shouldPlay;
+        wantsPlaybackRef.current = shouldPlay;
+        reportPlayback({ wantsPlayback: shouldPlay });
       } catch (error) {
         console.error("Unable to load audio:", error);
         if (!cancelled && loadId === loadIdRef.current) {
           playRef.current = false;
+          wantsPlaybackRef.current = false;
+          reportPlayback({ wantsPlayback: false });
           setAudioError(true);
           setIsBuffering(false);
           // Unloadable song (missing file/URL or cache failure): skip straight
@@ -1127,6 +1379,7 @@ const Player = () => {
       return;
     }
     loadIdRef.current += 1;
+    playAttemptInFlightRef.current = null;
     setAudioError(false);
     errorCountRef.current = 0;
     playFailuresRef.current = 0;
@@ -1164,23 +1417,60 @@ const Player = () => {
         playsInline
         loop={repeatMode === "one"}
         onPlay={() => {
+          expectingPauseRef.current = false;
+          pausedByUnplugRef.current = false;
+          unplugSettledRef.current = false;
+          pendingUnplugPauseAtRef.current = 0;
           isPlayingRef.current = true;
+          wantsPlaybackRef.current = true;
+          reportPlayback({ wantsPlayback: true });
           setIsPlaying(true);
           if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
             navigator.mediaSession.playbackState = "playing";
           }
         }}
         onPause={() => {
-          // The element paused itself: another app took audio focus, the
-          // headphones were unplugged, or the OS interrupted us. Stay paused
-          // instead of fighting the other app for the output, and make the
-          // lock-screen icon agree with what the listener now sees.
+          const now = Date.now();
+          const wasIntentionalPause = expectingPauseRef.current || !wantsPlaybackRef.current;
+          expectingPauseRef.current = false;
+
+          // Cancel any in-flight play attempt and pending reload/retry timer so
+          // a pause from an unplug or another app never fires audio afterward.
+          playAttemptTokenRef.current += 1;
+          playAttemptInFlightRef.current = null;
+          playRef.current = false;
+          clearAutoAdvanceTimer();
           isPlayingRef.current = false;
           setIsPlaying(false);
           setIsBuffering(false);
           if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
             navigator.mediaSession.playbackState = "paused";
           }
+
+          if (wasIntentionalPause) {
+            pausedByUnplugRef.current = false;
+            unplugSettledRef.current = false;
+            pendingUnplugPauseAtRef.current = 0;
+            wantsPlaybackRef.current = false;
+            reportPlayback({ wantsPlayback: false });
+            return;
+          }
+
+          // The element paused itself: either headphones were unplugged (correlated
+          // with a devicechange event) or another app took audio focus. Only an
+          // unplug can auto-resume later when headphones are plugged back in;
+          // another app's pause must stay silent.
+          if (now - lastDeviceChangeAtRef.current <= DEVICE_PAUSE_CORRELATION_MS) {
+            pausedByUnplugRef.current = true;
+            unplugSettledRef.current = !deviceChangeTimerRef.current;
+            pendingUnplugPauseAtRef.current = 0;
+          } else {
+            pausedByUnplugRef.current = false;
+            unplugSettledRef.current = false;
+            pendingUnplugPauseAtRef.current = now;
+          }
+          wantsPlaybackRef.current = false;
+          reportPlayback({ wantsPlayback: false });
         }}
         onTimeUpdate={() => {
           const audio = audioRef.current;
@@ -1255,6 +1545,7 @@ const Player = () => {
           // An error from the previous source can arrive while the replacement
           // is still loading; reacting to it would cancel the new load.
           if (audioSongId !== song?.id || activeSongIdRef.current !== song?.id) return;
+          playAttemptInFlightRef.current = null;
           const mediaError = audioRef.current?.error;
           console.error("Playback error:", {
             songId: song?.id,
@@ -1292,8 +1583,15 @@ const Player = () => {
           handlePlaybackError();
         }}
         onEnded={() => {
+          playAttemptTokenRef.current += 1;
+          playAttemptInFlightRef.current = null;
           playRef.current = false;
           isPlayingRef.current = false;
+          wantsPlaybackRef.current = false;
+          pausedByUnplugRef.current = false;
+          unplugSettledRef.current = false;
+          pendingUnplugPauseAtRef.current = 0;
+          reportPlayback({ wantsPlayback: false });
           try { localStorage.removeItem(PLAYBACK_POSITION_KEY); } catch {}
           advanceToNext({ reason: "ended" });
         }}
@@ -1655,14 +1953,14 @@ const Player = () => {
               </section>
             )}
 
-            <div className="full-player-controls mx-4 mb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] w-auto min-w-0 shrink-0 rounded-[1.75rem] border border-white/[0.08] bg-[#0d1729]/80 p-4 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] backdrop-blur-2xl sm:mx-6 sm:p-5 md:mx-0 md:mb-0 md:w-full md:max-w-lg md:justify-self-center md:rounded-[2rem] md:border-white/10 md:bg-[#111a2b]/75 md:p-7 md:shadow-[0_18px_48px_-30px_rgba(0,0,0,0.8)] md:backdrop-blur-xl">
-              <div className="mb-4 md:mb-6">
-                <div className="flex items-start gap-3">
+            <div className="full-player-controls mx-4 mb-[calc(env(safe-area-inset-bottom,0px)+0.875rem)] w-auto min-w-0 shrink-0 rounded-[1.75rem] border border-white/[0.13] bg-gradient-to-b from-white/[0.08] via-[#101c31]/75 to-[#0b1322]/85 p-5 shadow-[0_24px_64px_-20px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.1)] ring-1 ring-inset ring-white/[0.04] backdrop-blur-2xl backdrop-saturate-150 sm:mx-6 sm:p-6 md:mx-0 md:mb-0 md:w-full md:max-w-lg md:justify-self-center md:rounded-[2rem] md:p-7 md:shadow-[0_24px_56px_-24px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.12)]">
+              <div className="mb-5 md:mb-6">
+                <div className="flex items-center justify-between gap-4 sm:gap-5">
                   <div className="min-w-0 flex-1">
-                    <h2 id="player-title" title={song.title} className="line-clamp-2 break-words text-[22px] font-bold leading-[1.2] tracking-[-0.015em] text-white sm:text-2xl md:text-3xl md:leading-tight">
+                    <h2 id="player-title" title={song.title} className="truncate text-[18px] font-bold leading-snug tracking-[-0.015em] text-white sm:text-[21px] md:text-2xl">
                       {song.title}
                     </h2>
-                    <p title={song.author} className="mt-1.5 line-clamp-1 break-words text-[13px] font-medium leading-5 text-white/60 sm:text-sm">
+                    <p title={song.author} className="mt-1 truncate text-[13px] font-medium leading-5 text-white/60 sm:text-sm">
                       {song.author}
                     </p>
                   </div>
@@ -1672,9 +1970,9 @@ const Player = () => {
                     aria-pressed={isLiked}
                     disabled={isLikePending}
                     onClick={toggleLike}
-                    className={`tap-sm mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 transition disabled:opacity-50 md:h-10 md:w-10 ${isLiked ? "bg-white/15 text-white" : "bg-white/[0.035] text-white/60 hover:bg-white/10 hover:text-white"}`}
+                    className={`tap-sm flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/12 transition disabled:opacity-50 md:h-10 md:w-10 ${isLiked ? "bg-white/15 text-white" : "bg-white/[0.05] text-white/65 hover:bg-white/12 hover:text-white"}`}
                   >
-                    <Heart size={20} fill={isLiked ? "currentColor" : "none"} aria-hidden="true" />
+                    <Heart size={19} fill={isLiked ? "currentColor" : "none"} aria-hidden="true" />
                   </button>
                 </div>
                 {(isOffline || isBusy) && (
@@ -1710,7 +2008,7 @@ const Player = () => {
               <div>
                 <SeekBar audioRef={audioRef} duration={duration} onSeek={handleSeek} />
 
-                <div className="player-transport mx-auto mt-1 flex w-full max-w-sm items-center justify-between gap-0.5 sm:gap-2">
+                <div className="player-transport mx-auto mt-3 flex w-full max-w-sm items-center justify-between gap-1 sm:gap-2 md:mt-4">
                   <button
                     type="button"
                     aria-label="Toggle shuffle"
@@ -1769,21 +2067,26 @@ const Player = () => {
                   </button>
                 </div>
 
-                {/* Bottom utilities. Phones get two comfortable, equal-width
-                    buttons; the volume slider only appears where a pointer can
-                    actually reach it without fighting the hardware keys. */}
-                <div className="player-utilities mt-4 flex w-full items-center justify-between gap-2 border-t border-white/10 pt-3.5 md:mt-5 md:pt-4">
-                  <div className="hidden min-w-0 flex-1 items-center gap-2 md:flex">
+                {/* Bottom utilities. Mobile shows a mute/volume button beside
+                    equal-width Timer and Queue pills; desktop expands to
+                    include the inline volume slider for pointer precision. */}
+                <div className="player-utilities mt-5 flex w-full items-center justify-between gap-2.5 border-t border-white/10 pt-4 md:mt-6 md:gap-3 md:pt-5">
+                  <div className="flex shrink-0 items-center gap-2 md:min-w-0 md:flex-1">
                     <button
                       type="button"
                       aria-label={isMuted || volume === 0 ? "Unmute" : "Mute"}
+                      aria-pressed={isMuted || volume === 0}
                       onClick={toggleMute}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/60 transition hover:text-white"
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition md:h-9 md:w-9 ${
+                        isMuted || volume === 0
+                          ? "bg-white text-[#0f172a] md:bg-white/15 md:text-white"
+                          : "bg-white/10 text-white/80 hover:bg-white/20 hover:text-white md:bg-transparent md:text-white/60 md:hover:bg-white/10 md:hover:text-white"
+                      }`}
                     >
                       {isMuted || volume === 0 ? (
-                        <VolumeX size={17} />
+                        <VolumeX size={17} aria-hidden="true" />
                       ) : (
-                        <Volume size={17} />
+                        <Volume size={17} aria-hidden="true" />
                       )}
                     </button>
                     <input
@@ -1799,11 +2102,11 @@ const Player = () => {
                         setVolume(v);
                         if (v > 0) setIsMuted(false);
                       }}
-                      className="volume-slider w-full min-w-12 max-w-32"
+                      className="volume-slider hidden w-full min-w-12 max-w-32 md:block"
                     />
                   </div>
 
-                  <div className="flex w-full items-center gap-2 md:w-auto md:shrink-0">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5 md:w-auto md:flex-none md:shrink-0">
                     <SleepTimerControl dark fullWidth />
                     <button
                       type="button"
@@ -1811,7 +2114,7 @@ const Player = () => {
                       aria-controls="player-queue"
                       aria-pressed={showQueue}
                       onClick={() => setShowQueue(!showQueue)}
-                      className={`flex h-10 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition md:flex-none ${
+                      className={`flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition md:flex-none md:shrink-0 ${
                         showQueue ? "bg-white text-[#0f172a]" : "bg-white/10 text-white/80 hover:bg-white/20 hover:text-white"
                       }`}
                     >

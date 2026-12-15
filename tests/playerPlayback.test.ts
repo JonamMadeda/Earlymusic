@@ -243,6 +243,56 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// A document stub the tests can hide and show, so the player's visibility and
+// wake handlers run the way they would on a locked or sleeping laptop.
+function installDocument() {
+  const listeners = new Map<string, Set<() => void>>();
+  const doc = {
+    visibilityState: "visible" as "visible" | "hidden",
+    addEventListener(type: string, handler: () => void) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type)!.add(handler);
+    },
+    removeEventListener(type: string, handler: () => void) {
+      listeners.get(type)?.delete(handler);
+    },
+    dispatch(type: string) {
+      listeners.get(type)?.forEach((handler) => handler());
+    },
+    getElementById: () => null,
+    contains: () => false,
+  };
+  vi.stubGlobal("document", doc);
+  return doc;
+}
+
+function installMediaDevices(initialOutputs?: Array<{ deviceId: string; groupId?: string }>) {
+  const listeners = new Map<string, Set<() => void>>();
+  let outputs = initialOutputs;
+  const mediaDevices: Record<string, any> = {
+    addEventListener(type: string, handler: () => void) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type)!.add(handler);
+    },
+    removeEventListener(type: string, handler: () => void) {
+      listeners.get(type)?.delete(handler);
+    },
+    dispatch(type: string) {
+      listeners.get(type)?.forEach((handler) => handler());
+    },
+    setOutputs(next: Array<{ deviceId: string; groupId?: string }>) {
+      outputs = next;
+    },
+  };
+  if (initialOutputs) {
+    mediaDevices.enumerateDevices = vi.fn(async () =>
+      (outputs || []).map((d) => ({ kind: "audiooutput", deviceId: d.deviceId, groupId: d.groupId ?? "" }))
+    );
+  }
+  (navigator as any).mediaDevices = mediaDevices;
+  return mediaDevices;
+}
+
 describe("Player same-source selections", () => {
   it("restores the saved song paused so the listener chooses when to play", async () => {
     storage.set("lumbo_playback_position", JSON.stringify({
@@ -439,6 +489,160 @@ describe("Player output changes", () => {
     expect(player.audio.paused).toBe(true);
     expect(player.hasButton("Play")).toBe(true);
   });
+
+  it("stays paused in the background and when returning after another app plays a video", async () => {
+    const doc = installDocument();
+    const mediaDevices = installMediaDevices();
+    await player.settle();
+    await player.ready();
+    expect(player.hasButton("Pause")).toBe(true);
+
+    // User switches to another app and plays a video: OS pauses our audio
+    // behind a hidden page without any device change.
+    doc.visibilityState = "hidden";
+    doc.dispatch("visibilitychange");
+    await player.event("onPause");
+    expect(player.audio.paused).toBe(true);
+    expect(player.hasButton("Play")).toBe(true);
+
+    // Background timer throttling or long gaps must never fire play() behind the scenes.
+    player.audio.play.mockClear();
+    vi.setSystemTime(new Date(Date.now() + 3 * 60 * 1000));
+    await player.wait(60000);
+    expect(player.audio.play).not.toHaveBeenCalled();
+
+    // Switching back to the app (or plugging headphones later) must stay paused.
+    doc.visibilityState = "visible";
+    doc.dispatch("visibilitychange");
+    mediaDevices.dispatch("devicechange");
+    await player.wait(1500);
+    expect(player.audio.play).not.toHaveBeenCalled();
+    expect(player.audio.paused).toBe(true);
+    expect(player.hasButton("Play")).toBe(true);
+  });
+
+  it("pauses on earphone unplug and resumes cleanly once earphones are plugged back in", async () => {
+    const doc = installDocument();
+    const mediaDevices = installMediaDevices();
+    await player.settle();
+    await player.ready();
+    expect(player.audio.paused).toBe(false);
+
+    // Unplug: OS pauses audio and fires devicechange (possibly twice for mic + out).
+    await player.event("onPause");
+    mediaDevices.dispatch("devicechange");
+    await player.wait(100);
+    mediaDevices.dispatch("devicechange");
+
+    // Must NOT play out of speakers after unplug settles.
+    player.audio.play.mockClear();
+    await player.wait(1500);
+    expect(player.audio.play).not.toHaveBeenCalled();
+    expect(player.audio.paused).toBe(true);
+    expect(player.hasButton("Play")).toBe(true);
+
+    // Plug earphones back in with physical jack contact bounce: must stay quiet
+    // until the bounce settles, then resume once cleanly.
+    mediaDevices.dispatch("devicechange");
+    await player.wait(200);
+    mediaDevices.dispatch("devicechange");
+    await player.wait(200);
+    expect(player.audio.play).not.toHaveBeenCalled();
+
+    await player.wait(800);
+    expect(player.audio.play).toHaveBeenCalledTimes(1);
+    expect(player.audio.paused).toBe(false);
+    expect(player.hasButton("Pause")).toBe(true);
+    expect(doc.visibilityState).toBe("visible");
+  });
+
+  it("correlates devicechange before onPause as an unplug without speaker leak", async () => {
+    installDocument();
+    const mediaDevices = installMediaDevices([
+      { deviceId: "default" },
+      { deviceId: "headset" },
+    ]);
+    await player.settle();
+    await player.ready();
+
+    // Ordering B: devicechange arrives slightly before onPause on unplug.
+    mediaDevices.setOutputs([{ deviceId: "default" }]);
+    mediaDevices.dispatch("devicechange");
+    await player.wait(80);
+    await player.event("onPause");
+
+    player.audio.play.mockClear();
+    await player.wait(1500);
+    expect(player.audio.play).not.toHaveBeenCalled();
+    expect(player.audio.paused).toBe(true);
+
+    // Plugging back in adds the headset output and resumes cleanly.
+    mediaDevices.setOutputs([{ deviceId: "default" }, { deviceId: "headset" }]);
+    mediaDevices.dispatch("devicechange");
+    await player.wait(1000);
+    expect(player.audio.play).toHaveBeenCalledTimes(1);
+    expect(player.audio.paused).toBe(false);
+  });
+
+  it("does not resume on earphone plug-in when manually paused, hidden, or when a device is removed", async () => {
+    const doc = installDocument();
+    const mediaDevices = installMediaDevices([
+      { deviceId: "default" },
+      { deviceId: "headset" },
+    ]);
+    await player.settle();
+    await player.ready();
+
+    // 1. Manual pause stays paused even across devicechange events.
+    await player.click("Pause");
+    await player.event("onPause");
+    player.audio.play.mockClear();
+    mediaDevices.dispatch("devicechange");
+    await player.wait(1000);
+    expect(player.audio.play).not.toHaveBeenCalled();
+    expect(player.audio.paused).toBe(true);
+
+    // 2. Unplug while visible, then user leaves app (hidden) to use another app:
+    // plugging earphones in while hidden must never hijack audio.
+    await player.click("Play");
+    await player.event("onPause");
+    mediaDevices.setOutputs([{ deviceId: "default" }]);
+    mediaDevices.dispatch("devicechange");
+    await player.wait(1000);
+
+    doc.visibilityState = "hidden";
+    doc.dispatch("visibilitychange");
+    player.audio.play.mockClear();
+    mediaDevices.setOutputs([{ deviceId: "default" }, { deviceId: "headset" }]);
+    mediaDevices.dispatch("devicechange");
+    await player.wait(1000);
+    expect(player.audio.play).not.toHaveBeenCalled();
+    expect(player.audio.paused).toBe(true);
+  });
+
+  it("does not resume when switching back to a visible page after an unplug if another device is removed", async () => {
+    installDocument();
+    const mediaDevices = installMediaDevices([
+      { deviceId: "default" },
+      { deviceId: "headset" },
+      { deviceId: "bt" },
+    ]);
+    await player.settle();
+    await player.ready();
+
+    await player.event("onPause");
+    mediaDevices.setOutputs([{ deviceId: "default" }, { deviceId: "bt" }]);
+    mediaDevices.dispatch("devicechange");
+    await player.wait(1000);
+
+    // Removing the remaining Bluetooth device must not trigger resume.
+    player.audio.play.mockClear();
+    mediaDevices.setOutputs([{ deviceId: "default" }]);
+    mediaDevices.dispatch("devicechange");
+    await player.wait(1000);
+    expect(player.audio.play).not.toHaveBeenCalled();
+    expect(player.audio.paused).toBe(true);
+  });
 });
 
 describe("Player play-retry reliability", () => {
@@ -507,6 +711,61 @@ describe("Player play-retry reliability", () => {
     expect(player.audio.paused).toBe(true);
     expect(player.hasButton("Play")).toBe(true);
     expect(mocks.context.setActiveSong).not.toHaveBeenCalled();
+  });
+
+  it("stays paused without reloading when play() is interrupted by AbortError or device settle", async () => {
+    const mediaDevices = installMediaDevices();
+    await player.settle();
+    await player.ready();
+    await player.click("Pause");
+
+    // AbortError (interrupted by unplug / focus loss) must not reload or retry.
+    player.audio.load.mockClear();
+    player.audio.play.mockImplementationOnce(() => {
+      const error = new Error("interrupted");
+      error.name = "AbortError";
+      return Promise.reject(error);
+    });
+    await player.click("Play");
+    player.audio.play.mockClear();
+
+    await player.wait(3000);
+    await player.event("onCanPlay");
+    expect(player.audio.load).not.toHaveBeenCalled();
+    expect(player.audio.play).not.toHaveBeenCalled();
+    expect(player.audio.paused).toBe(true);
+    expect(player.hasButton("Play")).toBe(true);
+
+    // Error while a headphone jack is actively settling must not loop load()/play().
+    mediaDevices.dispatch("devicechange");
+    player.audio.play.mockImplementationOnce(() => Promise.reject(new Error("Audio route switching")));
+    await player.click("Play");
+    player.audio.play.mockClear();
+
+    await player.wait(3000);
+    expect(player.audio.load).not.toHaveBeenCalled();
+    expect(player.audio.play).not.toHaveBeenCalled();
+    expect(player.audio.paused).toBe(true);
+    expect(player.hasButton("Play")).toBe(true);
+  });
+
+  it("cancels pending retry timers when an OS pause interrupts playback", async () => {
+    await player.settle();
+    await player.ready();
+    await player.click("Pause");
+
+    player.audio.play.mockImplementationOnce(() => Promise.reject(new Error("Stream stalled")));
+    await player.click("Play");
+    await player.event("onPause");
+    player.audio.load.mockClear();
+    player.audio.play.mockClear();
+
+    await player.wait(3000);
+    await player.event("onCanPlay");
+    expect(player.audio.load).not.toHaveBeenCalled();
+    expect(player.audio.play).not.toHaveBeenCalled();
+    expect(player.audio.paused).toBe(true);
+    expect(player.hasButton("Play")).toBe(true);
   });
 });
 
