@@ -85,42 +85,43 @@ export default function ShareClient({ song }) {
         <section className="rounded-xl border border-neutral-200 bg-white shadow-2xs">
           {/* Dark showcase header */}
           <div
-            className="relative flex flex-col items-center rounded-t-xl px-6 pt-8 pb-6 text-center text-white"
+            className="relative flex flex-col items-center rounded-t-xl px-5 pt-12 pb-7 text-center text-white sm:px-8 sm:pb-8"
             style={{ backgroundColor: "#0f172a" }}
           >
-            <ActionMenu
-              label={`More actions for ${song.title || "this song"}`}
-              triggerTitle="More"
-              className="absolute right-4 top-4"
-              buttonRef={rightsTriggerRef}
-              triggerClassName="tap-sm flex h-9 w-9 items-center justify-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
-            >
-              {({ close }) => (
-                <button
-                  type="button"
-                  onClick={() => {
-                    close();
-                    setRightsOpen(true);
-                  }}
-                  className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
-                >
-                  <ShieldCheck size={16} className="text-neutral-400" aria-hidden="true" />
-                  Copyright &amp; song rights
-                </button>
-              )}
-            </ActionMenu>
-            <span className="mb-4 rounded border border-white/20 bg-white/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
+            <div className="absolute right-3 top-3 sm:right-4 sm:top-4">
+              <ActionMenu
+                label={`More actions for ${song.title || "this song"}`}
+                triggerTitle="More"
+                buttonRef={rightsTriggerRef}
+                triggerClassName="tap-sm flex h-9 w-9 items-center justify-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
+              >
+                {({ close }) => (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      setRightsOpen(true);
+                    }}
+                    className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                  >
+                    <ShieldCheck size={16} className="text-neutral-400" aria-hidden="true" />
+                    Copyright &amp; song rights
+                  </button>
+                )}
+              </ActionMenu>
+            </div>
+            <span className="mb-4 inline-flex items-center justify-center rounded border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-bold uppercase leading-none tracking-wider text-white">
               Shared song
             </span>
             <VinylArtwork title={song.title} isPlaying={isCurrent} />
-            <h1 className="mt-5 text-xl font-bold tracking-tight text-white">
+            <h1 className="mt-4 max-w-full text-balance break-words text-xl font-bold leading-tight tracking-tight text-white sm:text-2xl">
               {song.title}
             </h1>
-            <p className="mt-1 truncate text-sm text-neutral-300">
+            <p className="mt-1.5 max-w-full truncate text-sm leading-5 text-neutral-300">
               {song.author || "Unknown artist"}
             </p>
             {song.category && (
-              <span className="mt-2.5 rounded border border-white/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-neutral-300">
+              <span className="mt-3 inline-flex items-center justify-center rounded border border-white/15 px-2.5 py-1 text-xs font-semibold uppercase leading-none tracking-wider text-neutral-300">
                 {song.category}
               </span>
             )}
@@ -129,8 +130,8 @@ export default function ShareClient({ song }) {
           {/* Actions */}
           <div className="space-y-3 p-4 sm:p-5">
             {isCurrent ? (
-              <div className="flex items-center justify-center gap-2 rounded-lg bg-accent/8 px-4 py-2.5 text-xs font-bold text-accent">
-                <span className="waveform flex h-3.5 items-end">
+              <div className="flex items-center justify-center gap-2 rounded-lg bg-accent/8 px-4 py-3 text-center text-xs font-bold leading-relaxed text-accent">
+                <span className="waveform flex h-3.5 shrink-0 items-end">
                   <span />
                   <span />
                   <span />
@@ -142,7 +143,7 @@ export default function ShareClient({ song }) {
               <button
                 type="button"
                 onClick={handlePlay}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white shadow-2xs transition hover:bg-accent/90 active:scale-[0.99]"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white shadow-2xs transition hover:bg-accent/90 active:scale-[0.99]"
               >
                 <Play size={15} fill="currentColor" />
                 Play this song
@@ -153,34 +154,34 @@ export default function ShareClient({ song }) {
               <button
                 type="button"
                 onClick={handleShare}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
               >
-                <Share2 size={13} />
+                <Share2 size={13} className="shrink-0" />
                 Share
               </button>
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
               >
                 {copied ? (
-                  <Check size={13} className="text-accent" />
+                  <Check size={13} className="shrink-0 text-accent" />
                 ) : (
-                  <Copy size={13} />
+                  <Copy size={13} className="shrink-0" />
                 )}
                 {copied ? "Copied!" : "Copy link"}
               </button>
               <Link
                 href="/songs"
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
               >
-                <ListMusic size={13} />
+                <ListMusic size={13} className="shrink-0" />
                 All songs
               </Link>
             </div>
 
             {shareState && (
-              <p className="text-center text-xs font-medium text-neutral-500">
+              <p className="text-center text-xs font-medium leading-relaxed text-neutral-500">
                 {shareState}
               </p>
             )}
@@ -214,7 +215,7 @@ export default function ShareClient({ song }) {
           onClose={() => setRightsOpen(false)}
         />
 
-        <p className="text-center text-xs text-neutral-400">
+        <p className="mx-auto max-w-sm text-balance text-center text-xs leading-relaxed text-neutral-400">
           Shared links always open right here in the app — no account needed to
           listen.
         </p>
